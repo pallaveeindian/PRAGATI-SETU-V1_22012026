@@ -58,6 +58,27 @@ function formatDetailLabel(key) {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+function getRequestId(item, batchData) {
+  const request =
+    item.request_data ||
+    item.request ||
+    batchData.training_request ||
+    batchData.request;
+  const requestId =
+    item.request_id ??
+    item.training_request_id ??
+    item.tr_id ??
+    batchData.request_id ??
+    batchData.training_request_id ??
+    batchData.tr_id ??
+    request?.request_id ??
+    request?.id ??
+    (typeof item.request === "object" ? undefined : item.request) ??
+    (typeof batchData.request === "object" ? undefined : batchData.request);
+
+  return requestId === "" || requestId === null ? undefined : requestId;
+}
+
 // Table Row Component for Members
 const BeneficiaryRow = React.memo(function BeneficiaryRow({ row, srNo }) {
   const district =
@@ -640,11 +661,26 @@ export default function BeneficiaryCheck() {
                     {(() => {
                       const batchData =
                         item.batch_data || item.batch || item.batch_info || {};
-                      const detailEntries = Object.entries(batchData).filter(
+                      const requestData =
+                        item.request_data ||
+                        (typeof item.request === "object"
+                          ? item.request
+                          : {}) ||
+                        {};
+                      const requestId = getRequestId(item, batchData);
+                      const detailEntries = Object.entries({
+                        ...requestData,
+                        ...batchData,
+                      }).filter(
                         ([key, value]) =>
                           value !== null &&
                           value !== undefined &&
                           value !== "" &&
+                          ![
+                            "request_id",
+                            "training_request_id",
+                            "tr_id",
+                          ].includes(key.toLowerCase()) &&
                           !["block_id"].includes(key),
                       );
 
@@ -686,27 +722,40 @@ export default function BeneficiaryCheck() {
                                 : "This beneficiary is available for assignment.")}
                           </p>
 
-                          {item.is_busy && detailEntries.length > 0 && (
-                            <div className="beneficiary-eligibility__details">
-                              {detailEntries.map(([key, value]) => (
-                                <div
-                                  className="beneficiary-eligibility__detail"
-                                  key={key}
-                                >
-                                  <span>
-                                    {key.toLowerCase().includes("district") ||
-                                    key.toLowerCase().includes("block") ? (
-                                      <FaMapMarkerAlt aria-hidden="true" />
-                                    ) : (
+                          {item.is_busy &&
+                            (requestId !== undefined ||
+                              detailEntries.length > 0) && (
+                              <div className="beneficiary-eligibility__details">
+                                {requestId !== undefined && (
+                                  <div className="beneficiary-eligibility__detail">
+                                    <span>
                                       <FaIdCard aria-hidden="true" />
-                                    )}
-                                    {formatDetailLabel(key)}
-                                  </span>
-                                  <strong>{formatDetailValue(value)}</strong>
-                                </div>
-                              ))}
-                            </div>
-                          )}
+                                      Request ID
+                                    </span>
+                                    <strong>
+                                      {formatDetailValue(requestId)}
+                                    </strong>
+                                  </div>
+                                )}
+                                {detailEntries.map(([key, value]) => (
+                                  <div
+                                    className="beneficiary-eligibility__detail"
+                                    key={key}
+                                  >
+                                    <span>
+                                      {key.toLowerCase().includes("district") ||
+                                      key.toLowerCase().includes("block") ? (
+                                        <FaMapMarkerAlt aria-hidden="true" />
+                                      ) : (
+                                        <FaIdCard aria-hidden="true" />
+                                      )}
+                                      {formatDetailLabel(key)}
+                                    </span>
+                                    <strong>{formatDetailValue(value)}</strong>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                         </>
                       );
                     })()}

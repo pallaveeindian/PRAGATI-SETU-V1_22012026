@@ -43,28 +43,65 @@ function loadCache(scope) {
   }
 }
 
+function isAuthFailure(err) {
+  const status = err?.response?.status;
+  return status === 401 || status === 403;
+}
+
+function extractBatchDistrictId(b) {
+  const direct = b?.district_id ?? b?.district;
+  if (direct !== null && direct !== undefined && direct !== "") {
+    if (typeof direct === "object") {
+      const val = direct.district_id ?? direct.id;
+      if (val !== null && val !== undefined && val !== "") return val;
+    } else {
+      return direct;
+    }
+  }
+  const fromBlock = b?.block?.district_id ?? b?.block?.district;
+  if (fromBlock !== null && fromBlock !== undefined && fromBlock !== "") {
+    return typeof fromBlock === "object"
+      ? (fromBlock.district_id ?? fromBlock.id ?? null)
+      : fromBlock;
+  }
+  const fromCentre = b?.centre?.district_id ?? b?.centre?.district;
+  if (fromCentre !== null && fromCentre !== undefined && fromCentre !== "") {
+    return typeof fromCentre === "object"
+      ? (fromCentre.district_id ?? fromCentre.id ?? null)
+      : fromCentre;
+  }
+  return null;
+}
+
+function extractBatchBlockId(b) {
+  const direct = b?.block_id ?? b?.block;
+  if (direct !== null && direct !== undefined && direct !== "") {
+    if (typeof direct === "object") {
+      return direct.block_id ?? direct.id ?? null;
+    }
+    return direct;
+  }
+  return null;
+}
+
 async function resolveTrainingPartnerIdForUser(userId) {
   if (!userId) return null;
-  const cacheKey = `tp_self_partner_id_${userId}`;
-  try {
-    const cached = localStorage.getItem(cacheKey);
-    if (cached) return Number(cached);
-  } catch {}
-  try {
-    const resp = await TMS_API.trainingPartners.list({
-      search: userId,
-      fields: "id",
-    });
-    const pid = resp?.data?.results?.[0]?.id || null;
-    if (pid) localStorage.setItem(cacheKey, String(pid));
-    return pid;
-  } catch {
-    return null;
+  const cacheKey = getTpPartnerCacheKey(userId);
+  const resp = await TMS_API.trainingPartners.list({
+    search: userId,
+    fields: "id",
+  });
+  const pid = resp?.data?.results?.[0]?.id || null;
+  if (pid) {
+    try {
+      localStorage.setItem(cacheKey, String(pid));
+    } catch {}
   }
+  return pid;
 }
 
 export default function TrainingBatchList() {
-  const { user } = useContext(AuthContext) || {};
+  const { user, logout } = useContext(AuthContext) || {};
   const roleKey = getCanonicalRole(user);
   const roleMessage = ROLE_WELCOME_MESSAGES[roleKey] || "Dashboard";
   const role = getCanonicalRole(user || {});
@@ -76,10 +113,16 @@ export default function TrainingBatchList() {
   const [search, setSearch] = useState("");
   const [navCollapsed, setNavCollapsed] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [isInitializing, setIsInitializing] = useState(true);
+  const [blockingError, setBlockingError] = useState(null);
   const [batches, setBatches] = useState([]);
   const [selectedBatchIds, setSelectedBatchIds] = useState([]);
   const [reversing, setReversing] = useState(false);
   const [reversalChoiceOpen, setReversalChoiceOpen] = useState(false);
+
+  const lockedScopeRef = useRef({});
+  const skipInitialDistrictBlocksEffectRef = useRef(false);
+  const skipInitialThemePlansEffectRef = useRef(false);
 
   const isReversibleBatch = (batch) =>
     ["ONGOING", "SCHEDULED"].includes(String(batch.status || "").toUpperCase());
@@ -118,13 +161,13 @@ export default function TrainingBatchList() {
     block_id: "",
     aspirational_only: false,
     centre_id: "",
-    partner: "",
+    partner_id: "",
     level: "",
     status: initialStatus,
     training_type: "",
     batch_type: "",
     theme: "",
-    training_plan: "",
+    training_plan_id: "",
     type_of_training: "",
     financial_year: "2026-27",
   });
@@ -138,36 +181,33 @@ export default function TrainingBatchList() {
   const [themes, setThemes] = useState([]);
   const [plans, setPlans] = useState([]);
 
-  const didInitRef = useRef(false);
-
-  const [geoscopeError, setGeoscopeError] = useState(false);
-
-  async function ensureUserGeoscope(userId) {
-    if (!userId) return null;
-
+  const handleRelogin = async () => {
     try {
-      const resp = await LOOKUP_API.userGeoscopeByUserId(userId);
-      const geo = resp?.data;
-
-      const resolved =
-        role === "bmmu"
-          ? Boolean(geo?.block_id || geo?.blocks?.[0])
-          : ["dmmu", "dtp"].includes(role)
-            ? Boolean(geo?.district_id || geo?.district || geo?.districts?.[0])
-            : Boolean(geo);
-
-      if (!resolved) {
-        setGeoscopeError(true);
-        return null;
+      localStorage.removeItem(GEOSCOPE_KEY);
+    } catch {}
+    try {
+      if (logout) {
+        await logout();
       }
+    } finally {
+      navigate("/", { replace: true });
+    }
+  };
 
-      localStorage.setItem(GEOSCOPE_KEY, JSON.stringify(geo));
-      setGeoscopeError(false);
-      return geo;
-    } catch (error) {
-      console.error("Failed to load user geoscope:", error);
-      setGeoscopeError(true);
-      return null;
+  function reportApiFailure(resourceName, err) {
+    console.error(`Failed to load ${resourceName}:`, err);
+    if (isAuthFailure(err)) {
+      setBlockingError({
+        action: "relogin",
+        title: "Session Expired or Unauthorized",
+        message: `Authorization failed while loading ${resourceName}. Please re-login to continue.`,
+      });
+    } else {
+      setBlockingError({
+        action: "reload",
+        title: `Failed to Load ${resourceName}`,
+        message: `${resourceName} failed to load. Please check your connection and reload the page.`,
+      });
     }
   }
 
@@ -175,40 +215,66 @@ export default function TrainingBatchList() {
     return Array.isArray(arr) && arr.length ? arr[0] : null;
   }
 
-  async function getDefaultScopeParams() {
-    if (requestId) return { request: requestId };
+  async function ensureUserGeoscope(userId) {
+    if (!userId) return null;
 
-    const geo = (await ensureUserGeoscope(user?.id)) || {};
+    const resp = await LOOKUP_API.userGeoscopeByUserId(userId);
+    const geo = resp?.data || null;
 
-    if (["bmmu", "dmmu", "dtp"].includes(role) && !geo) {
+    const resolvedBlock =
+      geo?.block_id ?? geo?.block ?? safeFirst(geo?.blocks) ?? null;
+    const resolvedDistrict =
+      geo?.district_id ?? geo?.district ?? safeFirst(geo?.districts) ?? null;
+
+    const resolved =
+      role === "bmmu"
+        ? Boolean(resolvedBlock)
+        : ["dmmu", "dtp"].includes(role)
+          ? Boolean(resolvedDistrict)
+          : Boolean(geo);
+
+    if (!resolved) {
       return null;
     }
 
-    const blockId = geo.block_id || safeFirst(geo.blocks);
+    try {
+      localStorage.setItem(GEOSCOPE_KEY, JSON.stringify(geo));
+    } catch {}
+    return geo;
+  }
 
-    const districtId = geo.district_id || safeFirst(geo.districts);
+  async function getDefaultScopeParams(scopeOverride = null) {
+    if (requestId) return { request: requestId };
 
-    if (role === "bmmu" && blockId) {
-      return { block_id: blockId };
+    const activeScope = scopeOverride || lockedScopeRef.current || {};
+
+    if (role === "bmmu") {
+      if (!activeScope.block_id) return null;
+      return { block_id: activeScope.block_id };
     }
 
-    if (role === "dmmu" && districtId) {
-      return { district_id: districtId };
+    if (role === "dmmu") {
+      if (!activeScope.district_id) return null;
+      return { district_id: activeScope.district_id };
     }
 
     if (role === "training_partner") {
-      return { partner: tpPartnerId };
+      if (!activeScope.partner_id) return null;
+      return { partner_id: activeScope.partner_id };
     }
 
     if (role === "dtp") {
+      if (!activeScope.district_id || !activeScope.partner_id) return null;
       return {
-        district_id: dtpDistrictId,
-        partner: dtpPartnerId,
+        district_id: activeScope.district_id,
+        partner_id: activeScope.partner_id,
       };
     }
 
-    if (role === "smmu" && filters.theme) {
-      return { theme_id: filters.theme };
+    if (role === "smmu") {
+      const themeVal = activeScope.theme_id || filters.theme;
+      if (!themeVal) return null;
+      return { theme_id: themeVal };
     }
 
     return {};
@@ -223,133 +289,488 @@ export default function TrainingBatchList() {
     return role || "global";
   }
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const [dRes, tRes] = await Promise.all([
-          LOOKUP_API.districts.list({ page_size: 100 }),
-          TMS_API.trainingThemes.list({ page_size: 100 }),
-        ]);
+  function buildScopedQueryParams(
+    baseParams,
+    activeFilters,
+    activeSearch,
+    extraParams = {},
+  ) {
+    let effectiveFilters = { ...activeFilters };
 
-        const allThemes = tRes?.data?.results || [];
+    if (role === "bmmu") {
+      effectiveFilters = Object.fromEntries(
+        Object.entries(effectiveFilters).filter(
+          ([k]) =>
+            ![
+              "district_id",
+              "block_id",
+              "mandal_id",
+              "district_category_id",
+            ].includes(k),
+        ),
+      );
+    }
+    if (role === "dmmu") {
+      effectiveFilters = Object.fromEntries(
+        Object.entries(effectiveFilters).filter(([k]) => k !== "district_id"),
+      );
+    }
+    if (role === "training_partner") {
+      effectiveFilters = Object.fromEntries(
+        Object.entries(effectiveFilters).filter(([k]) => k !== "partner_id"),
+      );
+    }
+    if (role === "dtp") {
+      effectiveFilters = Object.fromEntries(
+        Object.entries(effectiveFilters).filter(
+          ([k]) => !["district_id", "partner_id"].includes(k),
+        ),
+      );
+    }
+
+    // Apply mandatory RBAC baseParams LAST so stale/user filters can never override locked scope
+    const combined = {
+      search: activeSearch,
+      ...Object.fromEntries(
+        Object.entries(effectiveFilters).filter(
+          ([, v]) => v !== "" && v !== false && v != null,
+        ),
+      ),
+      ...baseParams,
+      ...extraParams,
+      exclude_status: role !== "dtp" ? "DRAFT" : undefined,
+    };
+
+    return Object.fromEntries(
+      Object.entries(combined).filter(
+        ([, v]) => v !== undefined && v !== null && v !== "",
+      ),
+    );
+  }
+
+  function verifyRbacScope(results, cleanParams, scopeOverride = null) {
+    const activeScope = scopeOverride || lockedScopeRef.current || {};
+
+    const expectedDistrictId = ["dmmu", "dtp"].includes(role)
+      ? activeScope.district_id
+      : !isRequestScoped && cleanParams.district_id
+        ? cleanParams.district_id
+        : null;
+
+    const expectedBlockId =
+      role === "bmmu"
+        ? activeScope.block_id
+        : !isRequestScoped && cleanParams.block_id
+          ? cleanParams.block_id
+          : null;
+
+    const hasDistrictViolation =
+      Boolean(expectedDistrictId) &&
+      results.some((b) => {
+        const bDistId = extractBatchDistrictId(b);
+        if (bDistId == null) {
+          return ["dmmu", "dtp"].includes(role);
+        }
+        return String(bDistId) !== String(expectedDistrictId);
+      });
+
+    const hasBlockViolation =
+      Boolean(expectedBlockId) &&
+      results.some((b) => {
+        const bBlkId = extractBatchBlockId(b);
+        return bBlkId != null && String(bBlkId) !== String(expectedBlockId);
+      });
+
+    if (hasDistrictViolation || hasBlockViolation) {
+      setBatches([]);
+      setSelectedBatchIds([]);
+      setTotalCount(0);
+      setBlockingError({
+        action: "reload",
+        title: "Location Scope Mismatch",
+        message: hasDistrictViolation
+          ? "The returned batches did not match the assigned District filter. Please reload the page to load the correct data."
+          : "The returned batches did not match the assigned Block filter. Please reload the page to load the correct data.",
+      });
+      return false;
+    }
+
+    return true;
+  }
+
+  // SURGICAL FIX: Single deterministic initialization flow (Geoscope + All Dropdowns + Initial Batches)
+  useEffect(() => {
+    let active = true;
+    let authWaitTimer = null;
+
+    // Reset state cleanly on every user/role/request change to prevent cross-login leakage on same browser
+    setIsInitializing(true);
+    setBlockingError(null);
+    setBatches([]);
+    setSelectedBatchIds([]);
+    setTotalCount(0);
+    setCurrentPage(1);
+    setBlocks([]);
+    setCentres([]);
+    setPlans([]);
+    lockedScopeRef.current = {};
+
+    try {
+      localStorage.removeItem(GEOSCOPE_KEY);
+    } catch {}
+
+    if (!user?.id || !role) {
+      authWaitTimer = setTimeout(() => {
+        if (!active) return;
+        setBlockingError({
+          action: "relogin",
+          title: "Session Issue Detected",
+          message:
+            "Your login session or user role could not be verified. Please re-login to continue.",
+        });
+      }, 1500);
+      return () => {
+        active = false;
+        if (authWaitTimer) clearTimeout(authWaitTimer);
+      };
+    }
+
+    const initializePage = async () => {
+      try {
+        const nextFilters = {
+          mandal_id: "",
+          district_category_id: "",
+          district_id: "",
+          block_id: "",
+          aspirational_only: false,
+          centre_id: "",
+          partner_id: "",
+          level: "",
+          status: initialStatus,
+          training_type: "",
+          batch_type: "",
+          theme: "",
+          training_plan_id: "",
+          type_of_training: "",
+          financial_year: "2026-27",
+        };
+        const resolvedScope = {};
+
+        // 1. Load Core Lookups (Districts & Themes)
+        let dRes;
+        try {
+          dRes = await LOOKUP_API.districts.list({ page_size: 100 });
+        } catch (err) {
+          if (active) reportApiFailure("Districts", err);
+          return;
+        }
+        if (!active) return;
         setDistricts(dRes?.data?.results || []);
+
+        let tRes;
+        try {
+          tRes = await TMS_API.trainingThemes.list({ page_size: 100 });
+        } catch (err) {
+          if (active) reportApiFailure("Training Themes", err);
+          return;
+        }
+        if (!active) return;
+        const allThemes = tRes?.data?.results || [];
 
         if (role === "smmu") {
           const myTheme = allThemes.find(
             (t) => Number(t.expert) === Number(user?.id),
           );
 
-          if (myTheme) {
-            // dropdown me sirf meri theme dikhegi
-            setThemes([myTheme]);
+          if (!myTheme) {
+            if (active) {
+              setBlockingError({
+                action: "relogin",
+                title: "Theme Assignment Missing",
+                message:
+                  "No training theme is assigned to your account. Please re-login or contact support.",
+              });
+            }
+            return;
+          }
 
-            // theme auto select
-            setFilters((prev) => ({
-              ...prev,
-              theme: String(myTheme.id),
-              training_plan: "",
-            }));
-          } else {
-            setThemes([]);
+          setThemes([myTheme]);
+          nextFilters.theme = String(myTheme.id);
+          nextFilters.training_plan_id = "";
+          resolvedScope.theme_id = String(myTheme.id);
+
+          let mRes;
+          try {
+            mRes = await LOOKUP_API.mandals.list({ page_size: 100 });
+          } catch (err) {
+            if (active) reportApiFailure("Mandals", err);
+            return;
+          }
+          if (!active) return;
+          setMandals(mRes?.data?.results || []);
+
+          let dcRes;
+          try {
+            dcRes = await LOOKUP_API.district_categories.list();
+          } catch (err) {
+            if (active) reportApiFailure("District Categories", err);
+            return;
+          }
+          if (!active) return;
+          setDistrictCategories(dcRes?.data?.results || []);
+
+          try {
+            const plRes = await TMS_API.trainingPlans.list({
+              theme: myTheme.id,
+            });
+            if (!active) return;
+            skipInitialThemePlansEffectRef.current = true;
+            setPlans(plRes?.data?.results || []);
+          } catch (err) {
+            if (active) reportApiFailure("Training Plans", err);
+            return;
           }
         } else {
           setThemes(allThemes);
         }
-        if (role === "smmu") {
-          const [mRes, dcRes] = await Promise.all([
-            LOOKUP_API.mandals.list({ page_size: 100 }),
-            LOOKUP_API.district_categories.list(),
-          ]);
-          setMandals(mRes?.data?.results || []);
-          setDistrictCategories(dcRes?.data?.results || []);
+
+        // 2. Load Partners List (for roles other than training_partner & tpcp)
+        if (role !== "training_partner" && role !== "tpcp") {
+          try {
+            const pRes = await TMS_API.trainingPartners.list({
+              page_size: 100,
+            });
+            if (!active) return;
+            setPartners(pRes?.data?.results || []);
+          } catch (err) {
+            if (active) reportApiFailure("Training Partners", err);
+            return;
+          }
         }
 
-        if (role !== "training_partner" && role !== "tpcp") {
-          const pRes = await TMS_API.trainingPartners.list({ page_size: 100 });
-          setPartners(pRes?.data?.results || []);
+        // 3. Resolve Role-Specific Geoscope, Partner & Dependent Dropdowns
+        if (["bmmu", "dmmu", "dtp"].includes(role)) {
+          let geo;
+          try {
+            geo = await ensureUserGeoscope(user.id);
+          } catch (err) {
+            if (active) reportApiFailure("Assigned Location (Geoscope)", err);
+            return;
+          }
+          if (!active) return;
+
+          if (!geo) {
+            setBlockingError({
+              action: "relogin",
+              title: "Assigned Location Unavailable",
+              message:
+                "Your assigned location scope could not be verified for this account. Please re-login.",
+            });
+            return;
+          }
+
+          if (role === "bmmu") {
+            const resolvedBlockId =
+              geo?.block_id ?? geo?.block ?? safeFirst(geo?.blocks);
+            if (!resolvedBlockId) {
+              setBlockingError({
+                action: "relogin",
+                title: "Block Scope Missing",
+                message:
+                  "Your assigned Block could not be identified. Please re-login.",
+              });
+              return;
+            }
+            resolvedScope.block_id = String(resolvedBlockId);
+          }
+
+          if (role === "dmmu") {
+            const resolvedDistrictId =
+              geo?.district_id ?? geo?.district ?? safeFirst(geo?.districts);
+            if (!resolvedDistrictId) {
+              setBlockingError({
+                action: "relogin",
+                title: "District Scope Missing",
+                message:
+                  "Your assigned District could not be identified. Please re-login.",
+              });
+              return;
+            }
+            resolvedScope.district_id = String(resolvedDistrictId);
+            nextFilters.district_id = String(resolvedDistrictId);
+            nextFilters.block_id = "";
+            nextFilters.aspirational_only = false;
+
+            try {
+              const blkRes = await LOOKUP_API.blocks.list({
+                district_id: resolvedDistrictId,
+                page_size: 100,
+              });
+              if (!active) return;
+              skipInitialDistrictBlocksEffectRef.current = true;
+              setBlocks(blkRes?.data?.results || []);
+            } catch (err) {
+              if (active) reportApiFailure("Blocks", err);
+              return;
+            }
+          }
+
+          if (role === "dtp") {
+            const resolvedDistrictId =
+              geo?.district_id ?? geo?.district ?? safeFirst(geo?.districts);
+            if (!resolvedDistrictId) {
+              setBlockingError({
+                action: "relogin",
+                title: "District Scope Missing",
+                message:
+                  "Your assigned District could not be identified. Please re-login.",
+              });
+              return;
+            }
+            setDtpDistrictId(String(resolvedDistrictId));
+            resolvedScope.district_id = String(resolvedDistrictId);
+            nextFilters.district_id = String(resolvedDistrictId);
+            nextFilters.block_id = "";
+            nextFilters.aspirational_only = false;
+
+            try {
+              const blkRes = await LOOKUP_API.blocks.list({
+                district_id: resolvedDistrictId,
+                page_size: 100,
+              });
+              if (!active) return;
+              skipInitialDistrictBlocksEffectRef.current = true;
+              setBlocks(blkRes?.data?.results || []);
+            } catch (err) {
+              if (active) reportApiFailure("Blocks", err);
+              return;
+            }
+
+            let partnerId;
+            try {
+              const partnerRes = await TMS_API.parentPartner();
+              partnerId = partnerRes?.data?.partner_id;
+            } catch (err) {
+              if (active) reportApiFailure("Parent Partner Details", err);
+              return;
+            }
+            if (!active) return;
+
+            if (!partnerId) {
+              setBlockingError({
+                action: "relogin",
+                title: "Training Partner Mapping Missing",
+                message:
+                  "Your assigned Training Partner could not be identified. Please re-login.",
+              });
+              return;
+            }
+
+            setDtpPartnerId(String(partnerId));
+            resolvedScope.partner_id = String(partnerId);
+            nextFilters.partner_id = String(partnerId);
+
+            try {
+              const pRes = await TMS_API.trainingPartners.retrieve(partnerId);
+              if (!active) return;
+              setDtpPartnerName(pRes?.data?.name || "");
+            } catch (err) {
+              if (active) reportApiFailure("Training Partner Details", err);
+              return;
+            }
+          }
         }
 
         if (role === "training_partner") {
-          const pid = await resolveTrainingPartnerIdForUser(user.id);
-          if (pid) {
-            setTpPartnerId(pid);
-            try {
-              const pRes = await TMS_API.trainingPartners.retrieve(pid);
-              setTpPartnerName(pRes?.data?.name || "Your Organisation");
-            } catch {
-              setTpPartnerName("Your Organisation");
-            }
+          let pid;
+          try {
+            pid = await resolveTrainingPartnerIdForUser(user.id);
+          } catch (err) {
+            if (active) reportApiFailure("Training Partner Profile", err);
+            return;
+          }
+          if (!active) return;
+
+          if (!pid) {
+            setBlockingError({
+              action: "relogin",
+              title: "Training Partner Account Missing",
+              message:
+                "No Training Partner profile is linked to your account. Please re-login.",
+            });
+            return;
+          }
+
+          setTpPartnerId(pid);
+          resolvedScope.partner_id = String(pid);
+          nextFilters.partner_id = String(pid);
+          nextFilters.centre_id = "";
+
+          try {
+            const pRes = await TMS_API.trainingPartners.retrieve(pid);
+            if (!active) return;
+            setTpPartnerName(pRes?.data?.name || "Your Organisation");
+          } catch (err) {
+            if (active) reportApiFailure("Training Partner Details", err);
+            return;
+          }
+
+          try {
             const cRes = await TMS_API.trainingPartnerCentres.list({
               partner: pid,
             });
+            if (!active) return;
             setCentres(cRes?.data?.results || []);
-            setFilters((f) => ({ ...f, partner: String(pid), centre_id: "" }));
-          }
-        }
-
-        if (role === "dtp") {
-          let districtId = null;
-          try {
-            const geoRes = await LOOKUP_API.userGeoscopeByUserId(user.id);
-            districtId =
-              geoRes?.data?.districts?.[0] ?? geoRes?.data?.district ?? null;
-            if (districtId) {
-              setDtpDistrictId(String(districtId));
-              setFilters((f) => ({
-                ...f,
-                district_id: String(districtId),
-                block_id: "",
-                aspirational_only: false,
-              }));
-            }
           } catch (err) {
-            console.error("Failed to load DTP geoscope", err);
+            if (active) reportApiFailure("Training Centres", err);
+            return;
           }
-
-          try {
-            const partnerRes = await TMS_API.parentPartner();
-            const partnerId = partnerRes?.data?.partner_id;
-            if (partnerId) {
-              setDtpPartnerId(String(partnerId));
-              setFilters((f) => ({ ...f, partner: String(partnerId) }));
-              try {
-                const pRes = await TMS_API.trainingPartners.retrieve(partnerId);
-                setDtpPartnerName(pRes?.data?.name || "");
-              } catch (err) {}
-            }
-          } catch (err) {}
         }
-      } catch (e) {
-        console.error("Lookup load failed", e);
+
+        if (!active) return;
+
+        // Commit authoritative scope & filter state before loading initial batches
+        lockedScopeRef.current = resolvedScope;
+        setFilters(nextFilters);
+
+        // 4. Load Initial Batches with Verified Scope
+        const ok = await fetchBatches(1, pageSize, {
+          scopeOverride: resolvedScope,
+          filtersOverride: nextFilters,
+          searchOverride: "",
+        });
+
+        if (active && ok) {
+          setIsInitializing(false);
+        }
+      } catch (err) {
+        console.error("Unexpected initialization error:", err);
+        if (active) {
+          setBlockingError({
+            action: "relogin",
+            title: "Unexpected Session Problem",
+            message:
+              "An unexpected problem occurred while loading this page. Please re-login to continue.",
+          });
+        }
       }
-    })();
-  }, [role, user]);
+    };
+
+    initializePage();
+
+    return () => {
+      active = false;
+      if (authWaitTimer) clearTimeout(authWaitTimer);
+    };
+  }, [user?.id, role, requestId]);
 
   useEffect(() => {
-    if (role !== "dmmu" || !user?.id) return;
-
-    (async () => {
-      const geo = (await ensureUserGeoscope(user.id)) || {};
-
-      const dmmuDistrictId = geo.district_id || safeFirst(geo.districts);
-
-      if (!dmmuDistrictId) return;
-
-      setFilters((f) => {
-        if (f.district_id) return f;
-
-        return {
-          ...f,
-          district_id: String(dmmuDistrictId),
-          block_id: "",
-          aspirational_only: false,
-        };
-      });
-    })();
-  }, [role, user?.id]);
-
-  useEffect(() => {
+    if (isInitializing) return;
     if (role === "bmmu") return;
+    if (skipInitialDistrictBlocksEffectRef.current) {
+      skipInitialDistrictBlocksEffectRef.current = false;
+      return;
+    }
     if (!filters.district_id) {
       setBlocks([]);
       return;
@@ -363,10 +784,18 @@ export default function TrainingBatchList() {
         }
         setBlocks(data);
       })
-      .catch(() => setBlocks([]));
-  }, [filters.district_id, filters.aspirational_only]);
+      .catch((err) => {
+        setBlocks([]);
+        reportApiFailure("Blocks", err);
+      });
+  }, [filters.district_id, filters.aspirational_only, isInitializing, role]);
 
   useEffect(() => {
+    if (isInitializing) return;
+    if (skipInitialThemePlansEffectRef.current) {
+      skipInitialThemePlansEffectRef.current = false;
+      return;
+    }
     if (!filters.theme) {
       setPlans([]);
       return;
@@ -374,8 +803,11 @@ export default function TrainingBatchList() {
     TMS_API.trainingPlans
       .list({ theme: filters.theme })
       .then((r) => setPlans(r?.data?.results || []))
-      .catch(() => setPlans([]));
-  }, [filters.theme]);
+      .catch((err) => {
+        setPlans([]);
+        reportApiFailure("Training Plans", err);
+      });
+  }, [filters.theme, isInitializing]);
 
   // SURGICAL ADDITION: Dynamic Export Handler
   const [isExporting, setIsExporting] = useState(false);
@@ -385,70 +817,38 @@ export default function TrainingBatchList() {
     setIsExporting(true);
 
     try {
-      let finalParams = {};
+      let cleanParams = {};
 
       if (isRequestScoped) {
-        finalParams = { request_id: requestId, page_size: "MAX" };
+        cleanParams = { request_id: requestId, page_size: "MAX" };
       } else {
         const baseParams = await getDefaultScopeParams();
-        if (!baseParams) return;
-        let effectiveFilters = filters;
-
-        if (role === "bmmu") {
-          effectiveFilters = Object.fromEntries(
-            Object.entries(filters).filter(
-              ([key]) =>
-                ![
-                  "district_id",
-                  "block_id",
-                  "mandal_id",
-                  "district_category_id",
-                ].includes(key),
-            ),
-          );
+        if (!baseParams) {
+          setBlockingError({
+            action: "relogin",
+            title: "Session Scope Missing",
+            message:
+              "Your assigned scope could not be verified for export. Please re-login.",
+          });
+          return;
         }
-
-        if (role === "dmmu") {
-          effectiveFilters = Object.fromEntries(
-            Object.entries(filters).filter(([key]) => key !== "district_id"),
-          );
-        }
-
-        if (role === "training_partner") {
-          effectiveFilters = Object.fromEntries(
-            Object.entries(filters).filter(([key]) => key !== "partner"),
-          );
-        }
-
-        if (role === "dtp") {
-          effectiveFilters = Object.fromEntries(
-            Object.entries(filters).filter(
-              ([key]) => !["district_id", "partner"].includes(key),
-            ),
-          );
-        }
-
-        finalParams = {
-          ...baseParams,
-          search,
-          ...Object.fromEntries(
-            Object.entries(effectiveFilters).filter(
-              ([, value]) => value !== "" && value !== false,
-            ),
-          ),
+        cleanParams = buildScopedQueryParams(baseParams, filters, search, {
           page_size: "MAX",
-          exclude_status: role !== "dtp" ? "DRAFT" : undefined,
-        };
+        });
       }
 
       const query = new URLSearchParams(
-        Object.entries(finalParams)
+        Object.entries(cleanParams)
           .filter(([, value]) => value != null)
           .map(([key, value]) => [key, String(value)]),
       ).toString();
 
       const response = await api.get(`/tms/batches-list/?${query}`);
       const exportItems = response?.data?.results || [];
+
+      if (!verifyRbacScope(exportItems, cleanParams)) {
+        return;
+      }
 
       if (!exportItems.length) {
         alert("No batches found matching the current filters.");
@@ -901,94 +1301,85 @@ export default function TrainingBatchList() {
       URL.revokeObjectURL(url);
     } catch (error) {
       console.error("Export Failed", error);
-      alert("Failed to export batches. Please try again.");
+      if (isAuthFailure(error)) {
+        reportApiFailure("Batches Export", error);
+      } else {
+        alert("Failed to export batches. Please try again.");
+      }
     } finally {
       setIsExporting(false);
     }
   };
 
-  // SURGICAL FIX: Restored strict role-scoped parameter builder & Server-Side Pagination
-  async function fetchBatches(pageToFetch = 1, sizeToFetch = pageSize) {
-    if (!user?.id) return;
+  // SURGICAL FIX: Strict role-scoped parameter builder, Server-Side Pagination & Post-Fetch RBAC Verification
+  async function fetchBatches(
+    pageToFetch = 1,
+    sizeToFetch = pageSize,
+    overrides = {},
+  ) {
+    if (!user?.id) return false;
     setLoading(true);
     try {
-      let finalParams = {};
+      const activeScope = overrides.scopeOverride || lockedScopeRef.current;
+      const activeFilters = overrides.filtersOverride || filters;
+      const activeSearch =
+        overrides.searchOverride !== undefined
+          ? overrides.searchOverride
+          : search;
+
+      let cleanParams = {};
       if (isRequestScoped) {
-        finalParams = {
+        cleanParams = {
           request_id: requestId,
           page: pageToFetch,
           page_size: sizeToFetch,
         };
       } else {
-        const baseParams = await getDefaultScopeParams();
-        if (!baseParams) return;
-        let effectiveFilters = filters;
-
-        if (role === "bmmu") {
-          effectiveFilters = Object.fromEntries(
-            Object.entries(filters).filter(
-              ([k]) =>
-                ![
-                  "district_id",
-                  "block_id",
-                  "mandal_id",
-                  "district_category_id",
-                ].includes(k),
-            ),
-          );
-        }
-        if (role === "dmmu") {
-          effectiveFilters = Object.fromEntries(
-            Object.entries(filters).filter(([k]) => k !== "district_id"),
-          );
-        }
-        if (role === "training_partner") {
-          effectiveFilters = Object.fromEntries(
-            Object.entries(filters).filter(([k]) => k !== "partner"),
-          );
-        }
-        if (role === "dtp") {
-          effectiveFilters = Object.fromEntries(
-            Object.entries(filters).filter(
-              ([k]) => !["district_id", "partner"].includes(k),
-            ),
-          );
+        const baseParams = await getDefaultScopeParams(activeScope);
+        if (!baseParams) {
+          setBatches([]);
+          setSelectedBatchIds([]);
+          setTotalCount(0);
+          setBlockingError({
+            action: "relogin",
+            title: "Assigned Scope Unavailable",
+            message:
+              "Your assigned location or partner scope could not be applied. Please re-login to continue.",
+          });
+          return false;
         }
 
-        finalParams = {
-          ...baseParams,
-          search,
-          ...Object.fromEntries(
-            Object.entries(effectiveFilters).filter(
-              ([, v]) => v !== "" && v !== false && v != null,
-            ),
-          ),
-          page: pageToFetch,
-          page_size: sizeToFetch,
-          exclude_status: role !== "dtp" ? "DRAFT" : undefined,
-        };
+        cleanParams = buildScopedQueryParams(
+          baseParams,
+          activeFilters,
+          activeSearch,
+          {
+            page: pageToFetch,
+            page_size: sizeToFetch,
+          },
+        );
       }
-
-      // Clean out undefined or null parameters safely
-      const cleanParams = Object.fromEntries(
-        Object.entries(finalParams).filter(
-          ([, v]) => v !== undefined && v !== null && v !== "",
-        ),
-      );
 
       const qs = new URLSearchParams(cleanParams).toString();
       const resp = await api.get(`/tms/batches-list/?${qs}`);
-      // SURGICAL FIX: Extract paginated DRF response (results + count)
-      setBatches(resp?.data?.results || []);
+      const results = resp?.data?.results || [];
+
+      // Post-response RBAC check strictly for district_id / block_id
+      if (!verifyRbacScope(results, cleanParams, activeScope)) {
+        return false;
+      }
+
+      setBatches(results);
       setSelectedBatchIds([]);
       setTotalCount(resp?.data?.count || 0);
       setCurrentPage(pageToFetch);
-
-      // Note: Client caching removed as it breaks server-side pagination synchronicity.
+      return true;
     } catch (e) {
       setBatches([]);
       setSelectedBatchIds([]);
       setTotalCount(0);
+      reportApiFailure("Training Batches", e);
+      return false;
     } finally {
       setLoading(false);
     }
@@ -1103,34 +1494,6 @@ export default function TrainingBatchList() {
     }
   };
 
-  useEffect(() => {
-    if (role === "bmmu") fetchBatches();
-  }, [role]);
-
-  useEffect(() => {
-    if (role === "training_partner" && tpPartnerId) fetchBatches();
-  }, [role, tpPartnerId]);
-
-  useEffect(() => {
-    if (role === "dtp" && dtpDistrictId && dtpPartnerId) fetchBatches();
-  }, [role, dtpDistrictId, dtpPartnerId]);
-
-  useEffect(() => {
-    if (!user?.id || didInitRef.current || isRequestScoped) return;
-    if (role === "bmmu" || role === "training_partner" || role === "dtp")
-      return;
-
-    if (role === "smmu" && !filters.theme) return;
-
-    didInitRef.current = true;
-    fetchBatches(1, pageSize);
-  }, [user?.id, role, requestId, filters.theme]);
-
-  useEffect(() => {
-    if (!requestId || !user?.id) return;
-    fetchBatches();
-  }, [requestId, user?.id]);
-
   const renderCentreName = (c) => c?.venue_name || c?.partner?.name || "-";
 
   return (
@@ -1143,872 +1506,912 @@ export default function TrainingBatchList() {
         />
         <div className="main-area">
           <main style={{ padding: 18, minHeight: "100vh" }}>
-            <div style={{ width: "100%", margin: "10px 0" }}>
-              {!isRequestScoped && (
+            {isInitializing ? (
+              <div className="batch-init-loader">
+                <div className="batch-init-spinner" />
+                <p className="batch-init-text">
+                  Loading Training Batches and filters...
+                </p>
+              </div>
+            ) : (
+              <div style={{ width: "100%", margin: "10px 0" }}>
+                {!isRequestScoped && (
+                  <div
+                    style={{
+                      background: "#e4ecf5",
+                      padding: 16,
+                      borderRadius: 10,
+                      marginBottom: 14,
+                      border: "2px solid #3d6ba6",
+                      boxShadow: "0 4px 10px rgba(0,0,0,0.05)",
+                    }}
+                  >
+                    <div
+                      className="filter-row"
+                      style={{
+                        display: "flex",
+                        flexWrap: "nowrap",
+                        gap: 12,
+                        alignItems: "center",
+                        whiteSpace: "nowrap",
+                        overflow: "auto",
+                      }}
+                    >
+                      {role === "smmu" && (
+                        <>
+                          <select
+                            className="filter-input"
+                            onChange={(e) =>
+                              setFilters((f) => ({
+                                ...f,
+                                mandal_id: e.target.value,
+                              }))
+                            }
+                          >
+                            <option value="">Mandal</option>
+                            {mandals.map((m) => (
+                              <option key={m.id} value={m.id}>
+                                {m.name}
+                              </option>
+                            ))}
+                          </select>
+                          <select
+                            className="filter-input"
+                            onChange={(e) =>
+                              setFilters((f) => ({
+                                ...f,
+                                district_category_id: e.target.value,
+                              }))
+                            }
+                          >
+                            <option value="">District Category</option>
+                            {districtCategories.map((d) => (
+                              <option key={d.id} value={d.id}>
+                                {d.name}
+                              </option>
+                            ))}
+                          </select>
+                        </>
+                      )}
+
+                      {role !== "bmmu" && (
+                        <select
+                          className="filter-input"
+                          value={filters.district_id}
+                          disabled={role === "dmmu" || role === "dtp"}
+                          onChange={(e) => {
+                            if (role === "dmmu" || role === "dtp") return;
+                            setBlocks([]);
+                            setFilters((f) => ({
+                              ...f,
+                              district_id: e.target.value,
+                              block_id: "",
+                              aspirational_only: false,
+                            }));
+                          }}
+                        >
+                          <option value="">District</option>
+                          {districts.map((d) => (
+                            <option key={d.district_id} value={d.district_id}>
+                              {d.district_name_en}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+
+                      {role !== "bmmu" && (
+                        <label
+                          className="aspirational-box"
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 6,
+                            fontSize: 14,
+                            color: "#2b4e72",
+                            background: "#fff",
+                            padding: "6px 10px",
+                            borderRadius: 6,
+                            border: "1px solid #a7c6ed",
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={filters.aspirational_only}
+                            disabled={role === "dtp"}
+                            onChange={(e) =>
+                              setFilters((f) => ({
+                                ...f,
+                                aspirational_only: e.target.checked,
+                                block_id: "",
+                              }))
+                            }
+                          />
+                          Aspirational
+                        </label>
+                      )}
+
+                      {role !== "bmmu" && filters.district_id && (
+                        <select
+                          key={filters.district_id}
+                          className="filter-input"
+                          value={filters.block_id}
+                          onChange={(e) =>
+                            setFilters((f) => ({
+                              ...f,
+                              block_id: e.target.value,
+                            }))
+                          }
+                        >
+                          <option value="">Block</option>
+                          {blocks.map((b) => (
+                            <option key={b.block_id} value={b.block_id}>
+                              {b.block_name_en}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+
+                      {role === "training_partner" && (
+                        <select
+                          className="filter-input"
+                          value={filters.centre_id}
+                          onChange={(e) =>
+                            setFilters((f) => ({
+                              ...f,
+                              centre_id: e.target.value,
+                            }))
+                          }
+                        >
+                          <option value="">Centre</option>
+                          {centres.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.venue_name}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+
+                      {role !== "training_partner" &&
+                        role !== "dtp" &&
+                        role !== "tpcp" && (
+                          <select
+                            className="filter-input"
+                            value={filters.partner_id}
+                            onChange={(e) =>
+                              setFilters((f) => ({
+                                ...f,
+                                partner_id: e.target.value,
+                              }))
+                            }
+                          >
+                            <option value="">Training Partner</option>
+                            {partners.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+
+                      {role === "dtp" && (
+                        <select
+                          className="filter-input"
+                          value={filters.partner_id}
+                          disabled
+                        >
+                          <option value={filters.partner_id}>
+                            {dtpPartnerName}
+                          </option>
+                        </select>
+                      )}
+
+                      <select
+                        className="filter-input"
+                        value={filters.theme}
+                        disabled={role === "smmu"}
+                        onChange={(e) =>
+                          setFilters((f) => ({
+                            ...f,
+                            theme: e.target.value,
+                            training_plan_id: "",
+                          }))
+                        }
+                      >
+                        <option value="">Training Theme</option>
+                        {themes.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.theme_name}
+                          </option>
+                        ))}
+                      </select>
+
+                      <select
+                        className="filter-input"
+                        value={filters.financial_year}
+                        onChange={(e) =>
+                          setFilters((f) => ({
+                            ...f,
+                            financial_year: e.target.value,
+                          }))
+                        }
+                      >
+                        <option value="">Financial Year</option>
+                        {["2025-26", "2026-27"].map((fy) => (
+                          <option key={fy} value={fy}>
+                            {fy}
+                          </option>
+                        ))}
+                      </select>
+
+                      {plans.length > 0 && (
+                        <select
+                          className="filter-input"
+                          onChange={(e) =>
+                            setFilters((f) => ({
+                              ...f,
+                              training_plan_id: e.target.value,
+                            }))
+                          }
+                        >
+                          <option value="">Training Plan</option>
+                          {plans.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.training_name}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+
+                      {/* ===== Training Type (Residential / Non-residential) ===== */}
+                      <select
+                        className="filter-input"
+                        value={filters.type_of_training}
+                        onChange={(e) =>
+                          setFilters((f) => ({
+                            ...f,
+                            type_of_training: e.target.value,
+                          }))
+                        }
+                      >
+                        <option value="">Type of Training</option>
+                        <option value="RES">Residential</option>
+                        <option value="NON RES">Non-residential</option>
+                        <option value="OTHER">Other</option>
+                      </select>
+
+                      <select
+                        className="filter-input"
+                        onChange={(e) =>
+                          setFilters((f) => ({ ...f, level: e.target.value }))
+                        }
+                      >
+                        <option value="">Level</option>
+                        {["BLOCK", "DISTRICT", "STATE"].map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+
+                      <select
+                        className="filter-input"
+                        onChange={(e) =>
+                          setFilters((f) => ({ ...f, status: e.target.value }))
+                        }
+                      >
+                        <option value="">Status</option>
+                        {[
+                          "DRAFT",
+                          "PENDING",
+                          "REJECTED",
+                          "ONGOING",
+                          "SCHEDULED",
+                          "COMPLETED",
+                          "REVIEW",
+                          "CLOSED",
+                        ].map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+
+                      <select
+                        className="filter-input"
+                        onChange={(e) =>
+                          setFilters((f) => ({
+                            ...f,
+                            training_type: e.target.value,
+                          }))
+                        }
+                      >
+                        <option value="">Participant</option>
+                        <option value="BENEFICIARY">Beneficiary</option>
+                        <option value="TRAINER">Trainer</option>
+                        <option value="STAFF">Staff</option>
+                      </select>
+
+                      <select
+                        className="filter-input"
+                        onChange={(e) =>
+                          setFilters((f) => ({
+                            ...f,
+                            batch_type: e.target.value,
+                          }))
+                        }
+                      >
+                        <option value="">Batch Type</option>
+                        <option value="SEPARATE">Separate</option>
+                        <option value="COMBINED">Combined</option>
+                      </select>
+                    </div>
+
+                    <input
+                      type="text"
+                      placeholder="Search Batch Code..."
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      className="..."
+                    />
+
+                    <div
+                      style={{
+                        width: "100%",
+                        display: "flex",
+                        justifyContent: "center",
+                        marginTop: 16,
+                      }}
+                    >
+                      <button
+                        className="fetch-btn"
+                        onClick={() => fetchBatches(1, pageSize)}
+                      >
+                        Fetch Batches
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* HEADER */}
                 <div
                   style={{
-                    background: "#e4ecf5",
-                    padding: 16,
+                    display: "flex",
+                    alignItems: "center",
+                    marginBottom: 12,
+                    borderBottom: "2px solid #a7c6ed",
+                    paddingBottom: 8,
+                  }}
+                >
+                  <h2 style={{ margin: 0, color: "#2b4e72" }}>
+                    Training Batches
+                  </h2>
+                  <div
+                    style={{ marginLeft: "auto", display: "flex", gap: "8px" }}
+                  >
+                    {/* SURGICAL FIX: Independent Max-Record Export Button */}
+                    <button
+                      className="btnPrimary"
+                      style={{
+                        backgroundColor: "#16a34a",
+                        border: "1px solid #15803d",
+                        opacity: isExporting ? 0.7 : 1,
+                        cursor: isExporting ? "not-allowed" : "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                      }}
+                      onClick={handleExportBatches}
+                      disabled={isExporting}
+                    >
+                      {isExporting ? "Exporting Data..." : "Export All (CSV)"}
+                    </button>
+                  </div>
+                  {canReverseBatches && (
+                    <button
+                      type="button"
+                      onClick={handleReverseBatches}
+                      disabled={
+                        selectedBatchIds.length === 0 || reversing || loading
+                      }
+                      style={{
+                        background: "#dc2626",
+                        color: "#fff",
+                        border: "none",
+                        borderRadius: 6,
+                        padding: "8px 14px",
+                        cursor:
+                          selectedBatchIds.length === 0 || reversing || loading
+                            ? "not-allowed"
+                            : "pointer",
+                        opacity:
+                          selectedBatchIds.length === 0 || reversing || loading
+                            ? 0.6
+                            : 1,
+                        fontWeight: 600,
+                      }}
+                    >
+                      {reversing
+                        ? "Reversing..."
+                        : `Reverse Selected Batches (${selectedBatchIds.length})`}
+                    </button>
+                  )}
+                </div>
+
+                {/* TABLE CARD */}
+                <div
+                  style={{
+                    background: "#fff",
+                    padding: 14,
                     borderRadius: 10,
-                    marginBottom: 14,
                     border: "2px solid #3d6ba6",
                     boxShadow: "0 4px 10px rgba(0,0,0,0.05)",
                   }}
                 >
-                  <div
-                    className="filter-row"
-                    style={{
-                      display: "flex",
-                      flexWrap: "nowrap",
-                      gap: 12,
-                      alignItems: "center",
-                      whiteSpace: "nowrap",
-                      overflow: "auto",
-                    }}
-                  >
-                    {role === "smmu" && (
-                      <>
-                        <select
-                          className="filter-input"
-                          onChange={(e) =>
-                            setFilters((f) => ({
-                              ...f,
-                              mandal_id: e.target.value,
-                            }))
-                          }
-                        >
-                          <option value="">Mandal</option>
-                          {mandals.map((m) => (
-                            <option key={m.id} value={m.id}>
-                              {m.name}
-                            </option>
-                          ))}
-                        </select>
-                        <select
-                          className="filter-input"
-                          onChange={(e) =>
-                            setFilters((f) => ({
-                              ...f,
-                              district_category_id: e.target.value,
-                            }))
-                          }
-                        >
-                          <option value="">District Category</option>
-                          {districtCategories.map((d) => (
-                            <option key={d.id} value={d.id}>
-                              {d.name}
-                            </option>
-                          ))}
-                        </select>
-                      </>
-                    )}
-
-                    {role !== "bmmu" && (
-                      <select
-                        className="filter-input"
-                        value={filters.district_id}
-                        disabled={role === "dmmu" || role === "dtp"}
-                        onChange={(e) => {
-                          if (role === "dmmu" || role === "dtp") return;
-                          setBlocks([]);
-                          setFilters((f) => ({
-                            ...f,
-                            district_id: e.target.value,
-                            block_id: "",
-                            aspirational_only: false,
-                          }));
-                        }}
-                      >
-                        <option value="">District</option>
-                        {districts.map((d) => (
-                          <option key={d.district_id} value={d.district_id}>
-                            {d.district_name_en}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-
-                    {role !== "bmmu" && (
-                      <label
-                        className="aspirational-box"
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 6,
-                          fontSize: 14,
-                          color: "#2b4e72",
-                          background: "#fff",
-                          padding: "6px 10px",
-                          borderRadius: 6,
-                          border: "1px solid #a7c6ed",
-                        }}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={filters.aspirational_only}
-                          disabled={role === "dtp"}
-                          onChange={(e) =>
-                            setFilters((f) => ({
-                              ...f,
-                              aspirational_only: e.target.checked,
-                              block_id: "",
-                            }))
-                          }
-                        />
-                        Aspirational
-                      </label>
-                    )}
-
-                    {role !== "bmmu" && filters.district_id && (
-                      <select
-                        key={filters.district_id}
-                        className="filter-input"
-                        value={filters.block_id}
-                        onChange={(e) =>
-                          setFilters((f) => ({
-                            ...f,
-                            block_id: e.target.value,
-                          }))
-                        }
-                      >
-                        <option value="">Block</option>
-                        {blocks.map((b) => (
-                          <option key={b.block_id} value={b.block_id}>
-                            {b.block_name_en}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-
-                    {role === "training_partner" && (
-                      <select
-                        className="filter-input"
-                        value={filters.centre_id}
-                        onChange={(e) =>
-                          setFilters((f) => ({
-                            ...f,
-                            centre_id: e.target.value,
-                          }))
-                        }
-                      >
-                        <option value="">Centre</option>
-                        {centres.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.venue_name}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-
-                    {role !== "training_partner" &&
-                      role !== "dtp" &&
-                      role !== "tpcp" && (
-                        <select
-                          className="filter-input"
-                          value={filters.partner}
-                          onChange={(e) =>
-                            setFilters((f) => ({
-                              ...f,
-                              partner: e.target.value,
-                            }))
-                          }
-                        >
-                          <option value="">Training Partner</option>
-                          {partners.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.name}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-
-                    {role === "dtp" && (
-                      <select
-                        className="filter-input"
-                        value={filters.partner}
-                        disabled
-                      >
-                        <option value={filters.partner}>
-                          {dtpPartnerName}
-                        </option>
-                      </select>
-                    )}
-
-                    <select
-                      className="filter-input"
-                      value={filters.theme}
-                      disabled={role === "smmu"}
-                      onChange={(e) =>
-                        setFilters((f) => ({
-                          ...f,
-                          theme: e.target.value,
-                          training_plan: "",
-                        }))
-                      }
-                    >
-                      <option value="">Training Theme</option>
-                      {themes.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.theme_name}
-                        </option>
-                      ))}
-                    </select>
-
-                    <select
-                      className="filter-input"
-                      value={filters.financial_year}
-                      onChange={(e) =>
-                        setFilters((f) => ({
-                          ...f,
-                          financial_year: e.target.value,
-                        }))
-                      }
-                    >
-                      <option value="">Financial Year</option>
-                      {["2025-26", "2026-27"].map((fy) => (
-                        <option key={fy} value={fy}>
-                          {fy}
-                        </option>
-                      ))}
-                    </select>
-
-                    {plans.length > 0 && (
-                      <select
-                        className="filter-input"
-                        onChange={(e) =>
-                          setFilters((f) => ({
-                            ...f,
-                            training_plan: e.target.value,
-                          }))
-                        }
-                      >
-                        <option value="">Training Plan</option>
-                        {plans.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.training_name}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-
-                    {/* ===== Training Type (Residential / Non-residential) ===== */}
-                    <select
-                      className="filter-input"
-                      value={filters.type_of_training}
-                      onChange={(e) =>
-                        setFilters((f) => ({
-                          ...f,
-                          type_of_training: e.target.value,
-                        }))
-                      }
-                    >
-                      <option value="">Type of Training</option>
-                      <option value="RES">Residential</option>
-                      <option value="NON RES">Non-residential</option>
-                      <option value="OTHER">Other</option>
-                    </select>
-
-                    <select
-                      className="filter-input"
-                      onChange={(e) =>
-                        setFilters((f) => ({ ...f, level: e.target.value }))
-                      }
-                    >
-                      <option value="">Level</option>
-                      {["BLOCK", "DISTRICT", "STATE"].map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-
-                    <select
-                      className="filter-input"
-                      onChange={(e) =>
-                        setFilters((f) => ({ ...f, status: e.target.value }))
-                      }
-                    >
-                      <option value="">Status</option>
-                      {[
-                        "DRAFT",
-                        "PENDING",
-                        "REJECTED",
-                        "ONGOING",
-                        "SCHEDULED",
-                        "COMPLETED",
-                        "REVIEW",
-                        "CLOSED",
-                      ].map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-
-                    <select
-                      className="filter-input"
-                      onChange={(e) =>
-                        setFilters((f) => ({
-                          ...f,
-                          training_type: e.target.value,
-                        }))
-                      }
-                    >
-                      <option value="">Participant</option>
-                      <option value="BENEFICIARY">Beneficiary</option>
-                      <option value="TRAINER">Trainer</option>
-                      <option value="STAFF">Staff</option>
-                    </select>
-
-                    <select
-                      className="filter-input"
-                      onChange={(e) =>
-                        setFilters((f) => ({
-                          ...f,
-                          batch_type: e.target.value,
-                        }))
-                      }
-                    >
-                      <option value="">Batch Type</option>
-                      <option value="SEPARATE">Separate</option>
-                      <option value="COMBINED">Combined</option>
-                    </select>
-                  </div>
-
-                  <input
-                    type="text"
-                    placeholder="Search Batch Code..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="..."
-                  />
-
-                  <div
-                    style={{
-                      width: "100%",
-                      display: "flex",
-                      justifyContent: "center",
-                      marginTop: 16,
-                    }}
-                  >
-                    <button
-                      className="fetch-btn"
-                      onClick={() => fetchBatches(1, pageSize)}
-                    >
-                      Fetch Batches
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* HEADER */}
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  marginBottom: 12,
-                  borderBottom: "2px solid #a7c6ed",
-                  paddingBottom: 8,
-                }}
-              >
-                <h2 style={{ margin: 0, color: "#2b4e72" }}>
-                  Training Batches
-                </h2>
-                <div
-                  style={{ marginLeft: "auto", display: "flex", gap: "8px" }}
-                >
-                  {/* SURGICAL FIX: Independent Max-Record Export Button */}
-                  <button
-                    className="btnPrimary"
-                    style={{
-                      backgroundColor: "#16a34a",
-                      border: "1px solid #15803d",
-                      opacity: isExporting ? 0.7 : 1,
-                      cursor: isExporting ? "not-allowed" : "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "6px",
-                    }}
-                    onClick={handleExportBatches}
-                    disabled={isExporting}
-                  >
-                    {isExporting ? "Exporting Data..." : "Export All (CSV)"}
-                  </button>
-                </div>
-                {canReverseBatches && (
-                  <button
-                    type="button"
-                    onClick={handleReverseBatches}
-                    disabled={
-                      selectedBatchIds.length === 0 || reversing || loading
-                    }
-                    style={{
-                      background: "#dc2626",
-                      color: "#fff",
-                      border: "none",
-                      borderRadius: 6,
-                      padding: "8px 14px",
-                      cursor:
-                        selectedBatchIds.length === 0 || reversing || loading
-                          ? "not-allowed"
-                          : "pointer",
-                      opacity:
-                        selectedBatchIds.length === 0 || reversing || loading
-                          ? 0.6
-                          : 1,
-                      fontWeight: 600,
-                    }}
-                  >
-                    {reversing
-                      ? "Reversing..."
-                      : `Reverse Selected Batches (${selectedBatchIds.length})`}
-                  </button>
-                )}
-              </div>
-
-              {/* TABLE CARD */}
-              <div
-                style={{
-                  background: "#fff",
-                  padding: 14,
-                  borderRadius: 10,
-                  border: "2px solid #3d6ba6",
-                  boxShadow: "0 4px 10px rgba(0,0,0,0.05)",
-                }}
-              >
-                <div style={{ maxHeight: "100%", overflow: "auto" }}>
-                  <table className="training-table">
-                    <thead>
-                      <tr>
-                        {canReverseBatches && <th>Select</th>}
-                        <th>S.No.</th>
-                        <th>FY</th>
-                        <th>Batch Code</th>
-                        <th>Status</th>
-                        <th>Start</th>
-                        <th>End</th>
-                        <th>Level</th>
-                        <th>Type</th>
-                        <th>Theme</th>
-                        <th>Training Plan</th>
-                        <th>Partner</th>
-                        <th>Block</th>
-                        <th>District</th>
-                        <th>Assigned Trainers</th>
-                        <th>Pendency Status</th>
-                        <th>Count</th>
-                        <th>Action</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {loading ? (
+                  <div style={{ maxHeight: "100%", overflow: "auto" }}>
+                    <table className="training-table">
+                      <thead>
                         <tr>
-                          <td
-                            colSpan={14}
-                            style={{ textAlign: "center", padding: "20px" }}
-                          >
-                            Loading data...
-                          </td>
+                          {canReverseBatches && <th>Select</th>}
+                          <th>S.No.</th>
+                          <th>FY</th>
+                          <th>Batch Code</th>
+                          <th>Status</th>
+                          <th>Start</th>
+                          <th>End</th>
+                          <th>Level</th>
+                          <th>Type</th>
+                          <th>Theme</th>
+                          <th>Training Plan</th>
+                          <th>Partner</th>
+                          <th>Block</th>
+                          <th>District</th>
+                          <th>Assigned Trainers</th>
+                          <th>Pendency Status</th>
+                          <th>Count</th>
+                          <th>Action</th>
                         </tr>
-                      ) : batches.length === 0 ? (
-                        <tr>
-                          <td
-                            colSpan={14}
-                            style={{ textAlign: "center", padding: "20px" }}
-                          >
-                            No batches found
-                          </td>
-                        </tr>
-                      ) : (
-                        batches.map((b, i) => (
-                          <tr key={b.id}>
-                            {canReverseBatches && (
-                              <td>
-                                <input
-                                  type="checkbox"
-                                  checked={selectedBatchIds.includes(b.id)}
-                                  disabled={
-                                    !isReversibleBatch(b) ||
-                                    reversing ||
-                                    loading
-                                  }
-                                  onChange={(e) =>
-                                    toggleBatchSelection(b.id, e.target.checked)
-                                  }
-                                  title={
-                                    isReversibleBatch(b)
-                                      ? "Select batch for reversal"
-                                      : "Only ONGOING or SCHEDULED batches can be reversed"
-                                  }
-                                  aria-label={`Select batch ${b.code} for reversal`}
-                                  style={{ width: 17, height: 17 }}
-                                />
+                      </thead>
+
+                      <tbody>
+                        {loading ? (
+                          <tr>
+                            <td
+                              colSpan={14}
+                              style={{ textAlign: "center", padding: "20px" }}
+                            >
+                              Loading data...
+                            </td>
+                          </tr>
+                        ) : batches.length === 0 ? (
+                          <tr>
+                            <td
+                              colSpan={14}
+                              style={{ textAlign: "center", padding: "20px" }}
+                            >
+                              No batches found
+                            </td>
+                          </tr>
+                        ) : (
+                          batches.map((b, i) => (
+                            <tr key={b.id}>
+                              {canReverseBatches && (
+                                <td>
+                                  <input
+                                    type="checkbox"
+                                    checked={selectedBatchIds.includes(b.id)}
+                                    disabled={
+                                      !isReversibleBatch(b) ||
+                                      reversing ||
+                                      loading
+                                    }
+                                    onChange={(e) =>
+                                      toggleBatchSelection(
+                                        b.id,
+                                        e.target.checked,
+                                      )
+                                    }
+                                    title={
+                                      isReversibleBatch(b)
+                                        ? "Select batch for reversal"
+                                        : "Only ONGOING or SCHEDULED batches can be reversed"
+                                    }
+                                    aria-label={`Select batch ${b.code} for reversal`}
+                                    style={{ width: 17, height: 17 }}
+                                  />
+                                </td>
+                              )}
+                              <td>{(currentPage - 1) * pageSize + i + 1}</td>
+                              <td style={{ fontWeight: "600" }}>
+                                {b.financial_year}
                               </td>
-                            )}
-                            <td>{(currentPage - 1) * pageSize + i + 1}</td>
-                            <td style={{ fontWeight: "600" }}>
-                              {b.financial_year}
-                            </td>
-                            <td style={{ fontWeight: "600", color: "#2563eb" }}>
-                              {b.code}
-                            </td>
-                            <td>
-                              <span
-                                className={`status-badge status-${String(b.status).toLowerCase()}`}
+                              <td
+                                style={{ fontWeight: "600", color: "#2563eb" }}
                               >
-                                {b.status}
-                              </span>
-                            </td>
-                            <td>{formatDate(b.start_date)}</td>
-                            <td>{formatDate(b.end_date)}</td>
-                            <td>{b.level}</td>
-                            <td>{b.batch_type}</td>
-                            <td>{b.training_plan.theme.theme_name}</td>
-                            <td>{b.training_plan.training_name}</td>
-                            <td>{b.centre?.partner?.name || "-"}</td>
-                            <td>{b.block?.block_name_en || "-"}</td>
-                            <td>{b.district?.district_name_en || "-"}</td>
-                            <td>
-                              {Array.isArray(b.master_trainers) &&
-                              b.master_trainers.length > 0
-                                ? b.master_trainers.map((trainer) => (
-                                    <div
-                                      key={trainer.id}
-                                      style={{ marginBottom: 4 }}
-                                    >
-                                      <strong>{trainer.full_name}</strong>
-                                      <br />
-                                      <span>
-                                        {trainer.designation} (
-                                        {trainer.mobile_no})
-                                      </span>
-                                    </div>
-                                  ))
-                                : "-"}
-                            </td>
-                            <td
-                              style={{ textAlign: "center", fontWeight: "600" }}
-                            >
-                              {b.pendency_status || "-"}
-                            </td>
-                            <td
-                              style={{ textAlign: "center", fontWeight: "600" }}
-                            >
-                              {b.pax_count || 0}
-                            </td>
-
-                            <td>
-                              <div
+                                {b.code}
+                              </td>
+                              <td>
+                                <span
+                                  className={`status-badge status-${String(b.status).toLowerCase()}`}
+                                >
+                                  {b.status}
+                                </span>
+                              </td>
+                              <td>{formatDate(b.start_date)}</td>
+                              <td>{formatDate(b.end_date)}</td>
+                              <td>{b.level}</td>
+                              <td>{b.batch_type}</td>
+                              <td>{b.training_plan.theme.theme_name}</td>
+                              <td>{b.training_plan.training_name}</td>
+                              <td>{b.centre?.partner?.name || "-"}</td>
+                              <td>{b.block?.block_name_en || "-"}</td>
+                              <td>{b.district?.district_name_en || "-"}</td>
+                              <td>
+                                {Array.isArray(b.master_trainers) &&
+                                b.master_trainers.length > 0
+                                  ? b.master_trainers.map((trainer) => (
+                                      <div
+                                        key={trainer.id}
+                                        style={{ marginBottom: 4 }}
+                                      >
+                                        <strong>{trainer.full_name}</strong>
+                                        <br />
+                                        <span>
+                                          {trainer.designation} (
+                                          {trainer.mobile_no})
+                                        </span>
+                                      </div>
+                                    ))
+                                  : "-"}
+                              </td>
+                              <td
                                 style={{
-                                  display: "flex",
-                                  gap: "6px",
-                                  flexWrap: "wrap",
+                                  textAlign: "center",
+                                  fontWeight: "600",
                                 }}
                               >
-                                <button
-                                  className="btnView"
-                                  onClick={() => handleViewBatch(b.id)}
+                                {b.pendency_status || "-"}
+                              </td>
+                              <td
+                                style={{
+                                  textAlign: "center",
+                                  fontWeight: "600",
+                                }}
+                              >
+                                {b.pax_count || 0}
+                              </td>
+
+                              <td>
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    gap: "6px",
+                                    flexWrap: "wrap",
+                                  }}
                                 >
-                                  View
-                                </button>
+                                  <button
+                                    className="btnView"
+                                    onClick={() => handleViewBatch(b.id)}
+                                  >
+                                    View
+                                  </button>
 
-                                {/* SURGICAL ADDITION: Reschedule Button logic */}
-                                {((role === "dmmu" &&
-                                  String(b.level).toUpperCase() !== "STATE") ||
-                                  (role === "smmu" &&
-                                    String(b.level).toUpperCase() ===
-                                      "STATE")) &&
-                                  ["ONGOING", "SCHEDULED", "PENDING"].includes(
-                                    String(b.status).toUpperCase(),
-                                  ) && (
-                                    <button
-                                      className="btnView"
-                                      style={{ background: "#f59e0b" }}
-                                      onClick={() => {
-                                        setRescheduleBatchId(b.id);
-                                        setRescheduleModalOpen(true);
-                                      }}
-                                    >
-                                      Reschedule
-                                    </button>
-                                  )}
-
-                                {role === "dtp" &&
-                                  (String(b.status).toUpperCase() === "DRAFT" ||
-                                    (String(b.status).toUpperCase() ===
-                                      "REJECTED" &&
-                                      String(b.batch_type).toUpperCase() ===
-                                        "SEPARATE")) && (
-                                    <button
-                                      className="btnView"
-                                      onClick={() =>
-                                        navigate("/tms/batch-creator/", {
-                                          state: {
-                                            resume: true,
-                                            batchId: b.id,
-                                          },
-                                        })
-                                      }
-                                    >
-                                      Resume
-                                    </button>
-                                  )}
-                                {/* State Batch Resume */}
-                                {role === "training_partner" &&
-                                  String(b.level).toUpperCase() === "STATE" &&
-                                  String(b.status).toUpperCase() ===
-                                    "REJECTED" && (
-                                    <button
-                                      className="btnView"
-                                      onClick={() =>
-                                        navigate("/tms/tp/resume-staff-batch", {
-                                          state: { batchId: b.id },
-                                        })
-                                      }
-                                    >
-                                      Resume
-                                    </button>
-                                  )}
-                                {((role === "dmmu" &&
-                                  String(b.level).toUpperCase() !== "STATE") ||
-                                  (role === "smmu" &&
-                                    String(b.level).toUpperCase() ===
-                                      "STATE")) &&
-                                  String(b.status).toUpperCase() ===
-                                    "PENDING" && (
-                                    <button
-                                      className="btnView"
-                                      onClick={() =>
-                                        navigate(
-                                          `/tms/dmmu/batch-review/${b.id}`,
-                                        )
-                                      }
-                                    >
-                                      Review
-                                    </button>
-                                  )}
-                                {role === "dtp" &&
-                                  ["DRAFT", "REJECTED"].includes(
-                                    String(b.status).toUpperCase(),
-                                  ) && (
-                                    <button
-                                      className="btnDelete"
-                                      onClick={() => handleDeleteBatch(b.id)}
-                                    >
-                                      Delete
-                                    </button>
-                                  )}
-                                {role === "training_partner" &&
-                                  ["DRAFT", "REJECTED"].includes(
-                                    String(b.status).toUpperCase(),
-                                  ) &&
-                                  String(b.level).toUpperCase() === "STATE" && (
-                                    <button
-                                      className="btnDelete"
-                                      onClick={() => handleDeleteBatch(b.id)}
-                                    >
-                                      Delete
-                                    </button>
-                                  )}
-                                {role === "smmu" &&
-                                  ["ONGOING"].includes(
-                                    String(b.status).toUpperCase(),
-                                  ) && (
-                                    <button
-                                      className="btnDelete"
-                                      onClick={() => handleDeleteBatch(b.id)}
-                                    >
-                                      Delete
-                                    </button>
-                                  )}
-                                {(role === "training_partner" ||
-                                  (role === "dtp" &&
-                                    String(b.participant_type).toUpperCase() !==
-                                      "STAFF")) &&
-                                  ["COMPLETED", "REVIEW"].includes(
-                                    String(b.status).toUpperCase(),
-                                  ) && (
-                                    <button
-                                      className="btnView"
-                                      onClick={() =>
-                                        navigate(`/tms/tp/tr-closure/${b.id}`)
-                                      }
-                                    >
-                                      Closure
-                                    </button>
-                                  )}
-                                {["bmmu", "dmmu", "smmu"].includes(role) && (
-                                  <>
-                                    {(role === "dmmu" &&
-                                      String(b.level).toUpperCase() !==
-                                        "STATE") ||
+                                  {/* SURGICAL ADDITION: Reschedule Button logic */}
+                                  {((role === "dmmu" &&
+                                    String(b.level).toUpperCase() !==
+                                      "STATE") ||
                                     (role === "smmu" &&
                                       String(b.level).toUpperCase() ===
-                                        "STATE" &&
-                                      String(b.status).toUpperCase() ===
-                                        "REVIEW") ? (
+                                        "STATE")) &&
+                                    [
+                                      "ONGOING",
+                                      "SCHEDULED",
+                                      "PENDING",
+                                    ].includes(
+                                      String(b.status).toUpperCase(),
+                                    ) && (
+                                      <button
+                                        className="btnView"
+                                        style={{ background: "#f59e0b" }}
+                                        onClick={() => {
+                                          setRescheduleBatchId(b.id);
+                                          setRescheduleModalOpen(true);
+                                        }}
+                                      >
+                                        Reschedule
+                                      </button>
+                                    )}
+
+                                  {role === "dtp" &&
+                                    (String(b.status).toUpperCase() ===
+                                      "DRAFT" ||
+                                      (String(b.status).toUpperCase() ===
+                                        "REJECTED" &&
+                                        String(b.batch_type).toUpperCase() ===
+                                          "SEPARATE")) && (
                                       <button
                                         className="btnView"
                                         onClick={() =>
-                                          role === "dmmu" || role === "smmu"
-                                            ? navigate(
-                                                `/tms/dmmu/tr-closure/${b.id}`,
-                                              )
-                                            : navigate(
-                                                `/tms/batch-certificate/${b.id}`,
-                                              )
+                                          navigate("/tms/batch-creator/", {
+                                            state: {
+                                              resume: true,
+                                              batchId: b.id,
+                                            },
+                                          })
                                         }
                                       >
-                                        {role === "dmmu" || role === "smmu"
-                                          ? "Closure"
-                                          : "Certificate"}
+                                        Resume
                                       </button>
-                                    ) : null}
-                                    {String(b.status).toUpperCase() ===
-                                      "CLOSED" && (
+                                    )}
+                                  {/* State Batch Resume */}
+                                  {role === "training_partner" &&
+                                    String(b.level).toUpperCase() === "STATE" &&
+                                    String(b.status).toUpperCase() ===
+                                      "REJECTED" && (
                                       <button
                                         className="btnView"
                                         onClick={() =>
                                           navigate(
-                                            `/tms/batch-certificate/${b.id}`,
+                                            "/tms/tp/resume-staff-batch",
+                                            {
+                                              state: { batchId: b.id },
+                                            },
                                           )
                                         }
                                       >
-                                        Certificate
+                                        Resume
                                       </button>
                                     )}
-                                  </>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* SERVER-SIDE PAGINATION CONTROLS */}
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    marginTop: 16,
-                    padding: "14px 20px",
-                    backgroundColor: "#f8fafc",
-                    borderTop: "1px solid #e2e8f0",
-                    borderRadius: "0 0 10px 10px",
-                    flexWrap: "wrap",
-                    gap: "16px",
-                  }}
-                >
-                  <div
-                    style={{ color: "#475569", fontSize: 14, fontWeight: 500 }}
-                  >
-                    Showing{" "}
-                    <strong>
-                      {(currentPage - 1) * pageSize +
-                        (batches.length > 0 ? 1 : 0)}
-                    </strong>{" "}
-                    to{" "}
-                    <strong>
-                      {Math.min(currentPage * pageSize, totalCount)}
-                    </strong>{" "}
-                    of{" "}
-                    <strong style={{ color: "#0f172a" }}>{totalCount}</strong>{" "}
-                    total batches
+                                  {((role === "dmmu" &&
+                                    String(b.level).toUpperCase() !==
+                                      "STATE") ||
+                                    (role === "smmu" &&
+                                      String(b.level).toUpperCase() ===
+                                        "STATE")) &&
+                                    String(b.status).toUpperCase() ===
+                                      "PENDING" && (
+                                      <button
+                                        className="btnView"
+                                        onClick={() =>
+                                          navigate(
+                                            `/tms/dmmu/batch-review/${b.id}`,
+                                          )
+                                        }
+                                      >
+                                        Review
+                                      </button>
+                                    )}
+                                  {role === "dtp" &&
+                                    ["DRAFT", "REJECTED"].includes(
+                                      String(b.status).toUpperCase(),
+                                    ) && (
+                                      <button
+                                        className="btnDelete"
+                                        onClick={() => handleDeleteBatch(b.id)}
+                                      >
+                                        Delete
+                                      </button>
+                                    )}
+                                  {role === "training_partner" &&
+                                    ["DRAFT", "REJECTED"].includes(
+                                      String(b.status).toUpperCase(),
+                                    ) &&
+                                    String(b.level).toUpperCase() ===
+                                      "STATE" && (
+                                      <button
+                                        className="btnDelete"
+                                        onClick={() => handleDeleteBatch(b.id)}
+                                      >
+                                        Delete
+                                      </button>
+                                    )}
+                                  {role === "smmu" &&
+                                    ["ONGOING"].includes(
+                                      String(b.status).toUpperCase(),
+                                    ) && (
+                                      <button
+                                        className="btnDelete"
+                                        onClick={() => handleDeleteBatch(b.id)}
+                                      >
+                                        Delete
+                                      </button>
+                                    )}
+                                  {(role === "training_partner" ||
+                                    (role === "dtp" &&
+                                      String(
+                                        b.participant_type,
+                                      ).toUpperCase() !== "STAFF")) &&
+                                    ["COMPLETED", "REVIEW"].includes(
+                                      String(b.status).toUpperCase(),
+                                    ) && (
+                                      <button
+                                        className="btnView"
+                                        onClick={() =>
+                                          navigate(`/tms/tp/tr-closure/${b.id}`)
+                                        }
+                                      >
+                                        Closure
+                                      </button>
+                                    )}
+                                  {["bmmu", "dmmu", "smmu"].includes(role) && (
+                                    <>
+                                      {(role === "dmmu" &&
+                                        String(b.level).toUpperCase() !==
+                                          "STATE") ||
+                                      (role === "smmu" &&
+                                        String(b.level).toUpperCase() ===
+                                          "STATE" &&
+                                        String(b.status).toUpperCase() ===
+                                          "REVIEW") ? (
+                                        <button
+                                          className="btnView"
+                                          onClick={() =>
+                                            role === "dmmu" || role === "smmu"
+                                              ? navigate(
+                                                  `/tms/dmmu/tr-closure/${b.id}`,
+                                                )
+                                              : navigate(
+                                                  `/tms/batch-certificate/${b.id}`,
+                                                )
+                                          }
+                                        >
+                                          {role === "dmmu" || role === "smmu"
+                                            ? "Closure"
+                                            : "Certificate"}
+                                        </button>
+                                      ) : null}
+                                      {String(b.status).toUpperCase() ===
+                                        "CLOSED" && (
+                                        <button
+                                          className="btnView"
+                                          onClick={() =>
+                                            navigate(
+                                              `/tms/batch-certificate/${b.id}`,
+                                            )
+                                          }
+                                        >
+                                          Certificate
+                                        </button>
+                                      )}
+                                    </>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
                   </div>
 
+                  {/* SERVER-SIDE PAGINATION CONTROLS */}
                   <div
                     style={{
                       display: "flex",
+                      justifyContent: "space-between",
                       alignItems: "center",
-                      gap: "24px",
+                      marginTop: 16,
+                      padding: "14px 20px",
+                      backgroundColor: "#f8fafc",
+                      borderTop: "1px solid #e2e8f0",
+                      borderRadius: "0 0 10px 10px",
                       flexWrap: "wrap",
+                      gap: "16px",
                     }}
                   >
-                    {/* Page Size Selector */}
                     <div
                       style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "8px",
+                        color: "#475569",
+                        fontSize: 14,
+                        fontWeight: 500,
                       }}
                     >
-                      <label
-                        style={{
-                          fontSize: "13px",
-                          color: "#64748b",
-                          fontWeight: 600,
-                        }}
-                      >
-                        Rows per page:
-                      </label>
-                      <select
-                        value={pageSize}
-                        onChange={(e) =>
-                          handlePageSizeChange(Number(e.target.value))
-                        }
-                        style={{
-                          padding: "6px 12px",
-                          borderRadius: "6px",
-                          border: "1px solid #cbd5e1",
-                          outline: "none",
-                          cursor: "pointer",
-                          background: "#fff",
-                          color: "#334155",
-                          fontWeight: 600,
-                        }}
-                      >
-                        <option value={10}>10</option>
-                        <option value={20}>20</option>
-                        <option value={50}>50</option>
-                        <option value={100}>100</option>
-                        <option value={500}>500</option>
-                      </select>
+                      Showing{" "}
+                      <strong>
+                        {(currentPage - 1) * pageSize +
+                          (batches.length > 0 ? 1 : 0)}
+                      </strong>{" "}
+                      to{" "}
+                      <strong>
+                        {Math.min(currentPage * pageSize, totalCount)}
+                      </strong>{" "}
+                      of{" "}
+                      <strong style={{ color: "#0f172a" }}>{totalCount}</strong>{" "}
+                      total batches
                     </div>
 
-                    {/* Navigation Buttons */}
                     <div
                       style={{
                         display: "flex",
                         alignItems: "center",
-                        gap: "10px",
+                        gap: "24px",
+                        flexWrap: "wrap",
                       }}
                     >
-                      <span
+                      {/* Page Size Selector */}
+                      <div
                         style={{
-                          fontSize: "13px",
-                          color: "#475569",
-                          fontWeight: 600,
-                          marginRight: "8px",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "8px",
                         }}
                       >
-                        Page {currentPage} of {totalPages}
-                      </span>
-                      <button
-                        className="btnPage"
-                        disabled={currentPage === 1}
-                        onClick={() => fetchBatches(currentPage - 1, pageSize)}
+                        <label
+                          style={{
+                            fontSize: "13px",
+                            color: "#64748b",
+                            fontWeight: 600,
+                          }}
+                        >
+                          Rows per page:
+                        </label>
+                        <select
+                          value={pageSize}
+                          onChange={(e) =>
+                            handlePageSizeChange(Number(e.target.value))
+                          }
+                          style={{
+                            padding: "6px 12px",
+                            borderRadius: "6px",
+                            border: "1px solid #cbd5e1",
+                            outline: "none",
+                            cursor: "pointer",
+                            background: "#fff",
+                            color: "#334155",
+                            fontWeight: 600,
+                          }}
+                        >
+                          <option value={10}>10</option>
+                          <option value={20}>20</option>
+                          <option value={50}>50</option>
+                          <option value={100}>100</option>
+                          <option value={500}>500</option>
+                        </select>
+                      </div>
+
+                      {/* Navigation Buttons */}
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "10px",
+                        }}
                       >
-                        Prev
-                      </button>
-                      <button
-                        className="btnPage"
-                        disabled={
-                          currentPage === totalPages || totalPages === 0
-                        }
-                        onClick={() => fetchBatches(currentPage + 1, pageSize)}
-                      >
-                        Next
-                      </button>
+                        <span
+                          style={{
+                            fontSize: "13px",
+                            color: "#475569",
+                            fontWeight: 600,
+                            marginRight: "8px",
+                          }}
+                        >
+                          Page {currentPage} of {totalPages}
+                        </span>
+                        <button
+                          className="btnPage"
+                          disabled={currentPage === 1}
+                          onClick={() =>
+                            fetchBatches(currentPage - 1, pageSize)
+                          }
+                        >
+                          Prev
+                        </button>
+                        <button
+                          className="btnPage"
+                          disabled={
+                            currentPage === totalPages || totalPages === 0
+                          }
+                          onClick={() =>
+                            fetchBatches(currentPage + 1, pageSize)
+                          }
+                        >
+                          Next
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {canReverseBatches && reversalChoiceOpen && (
               <div
@@ -2124,6 +2527,35 @@ export default function TrainingBatchList() {
                 flex-direction: column;
                 min-width: 0; /* Critical: Prevents table from stretching off-screen */
                 background-color: #f8fafc;
+              }
+
+              /* INIT LOADER */
+              .batch-init-loader {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                min-height: 60vh;
+                gap: 14px;
+              }
+              .batch-init-spinner {
+                width: 44px;
+                height: 44px;
+                border: 4px solid #cbd5e1;
+                border-top-color: #3d6ba6;
+                border-radius: 50%;
+                animation: batchInitSpin 0.85s linear infinite;
+              }
+              .batch-init-text {
+                margin: 0;
+                font-size: 15px;
+                font-weight: 600;
+                color: #2b4e72;
+              }
+              @keyframes batchInitSpin {
+                to {
+                  transform: rotate(360deg);
+                }
               }
 
               /* BUTTON */
@@ -2396,7 +2828,7 @@ export default function TrainingBatchList() {
           <Footer />
         </div>
       </div>
-      {geoscopeError && (
+      {blockingError && (
         <div
           role="presentation"
           style={{
@@ -2415,7 +2847,7 @@ export default function TrainingBatchList() {
           <div
             role="alertdialog"
             aria-modal="true"
-            aria-labelledby="geoscope-error-title"
+            aria-labelledby="batch-blocking-error-title"
             style={{
               width: "100%",
               maxWidth: 440,
@@ -2427,32 +2859,49 @@ export default function TrainingBatchList() {
             }}
           >
             <h2
-              id="geoscope-error-title"
+              id="batch-blocking-error-title"
               style={{ margin: "0 0 10px", color: "#b91c1c" }}
             >
-              Location data unavailable
+              {blockingError.title}
             </h2>
             <p
               style={{ margin: "0 0 20px", color: "#475569", lineHeight: 1.5 }}
             >
-              Your assigned location could not be loaded. Check your connection
-              and refresh the page to try again.
+              {blockingError.message}
             </p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              style={{
-                border: 0,
-                borderRadius: 8,
-                padding: "10px 20px",
-                background: "#2563eb",
-                color: "#fff",
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
-            >
-              Refresh page
-            </button>
+            {blockingError.action === "relogin" ? (
+              <button
+                type="button"
+                onClick={handleRelogin}
+                style={{
+                  border: 0,
+                  borderRadius: 8,
+                  padding: "10px 20px",
+                  background: "#EB5B00",
+                  color: "#fff",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Re-login
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                style={{
+                  border: 0,
+                  borderRadius: 8,
+                  padding: "10px 20px",
+                  background: "#2563eb",
+                  color: "#fff",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Reload Page
+              </button>
+            )}
           </div>
         </div>
       )}

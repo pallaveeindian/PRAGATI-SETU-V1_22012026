@@ -103,6 +103,14 @@ const NAV_ITEMS = [
         },
         to: "/training-management",
       },
+      {
+        key: "state-target-letters",
+        label: {
+          en: "State-wide Targets (TMS)",
+          hi: "राज्यव्यापी लक्ष्य (TMS)",
+        },
+        to: "/state-target-letters",
+      },
     ],
   },
   {
