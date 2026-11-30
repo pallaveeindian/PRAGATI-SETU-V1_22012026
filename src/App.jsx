@@ -40,6 +40,7 @@ import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfUse from "./pages/TermsOfUse";
 import Accessibility from "./pages/Accessibility";
 import missionBg from "./assets/mission_bg.png";
+import TargetLetters from "./pages/TargetLetters";
 
 // Grievance Portal
 import RegisterGrievance from "./pages/RegisterGrievance.jsx";
@@ -621,6 +622,7 @@ export default function App() {
           element={<FrequentlyAskedQuestions />}
         />
         <Route path="/news-updates" element={<NewsUpdates />} />
+        <Route path="/state-target-letters" element={<TargetLetters />} />
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="/terms-of-use" element={<TermsOfUse />} />
         <Route path="/accessibility" element={<Accessibility />} />

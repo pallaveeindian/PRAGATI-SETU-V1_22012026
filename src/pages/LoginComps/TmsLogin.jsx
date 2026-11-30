@@ -218,6 +218,7 @@ export default function TmsLogin() {
         <div className="captcha-image">
           <img
             src={captchaImage || undefined}
+            // src={undefined}
             alt="captcha"
             style={{ width: 180, height: 50 }}
           />

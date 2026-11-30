@@ -110,7 +110,7 @@ export default function AttendanceViewer({
       alert("Attendance changes saved successfully!");
     } catch (error) {
       console.error("Attendance update failed:", error);
-      alert("Attendance changes save nahi ho sake. Please try again.");
+      alert("Attendance changes save failed. Please try again.");
     } finally {
       setIsSaving(false);
     }
@@ -137,15 +137,22 @@ export default function AttendanceViewer({
   const handleDeleteRecords = async (recordIds) => {
     if (!onDeleteAttendance || isDeleting || recordIds.length === 0) return;
 
-    const confirmation =
-      recordIds.length === 1
+    const deleteWholeDate =
+      recordIds.length === editableRecords.length && selectedAttendance != null;
+    const confirmation = deleteWholeDate
+      ? `Are you sure you want to delete all attendance records for ${fmtDate(selectedAttendance.date)}?`
+      : recordIds.length === 1
         ? "Are you sure you want to delete this participant attendance record?"
         : `Are you sure you want to delete all ${recordIds.length} selected participant attendance records?`;
     if (!window.confirm(confirmation)) return;
 
     setIsDeleting(true);
     try {
-      await onDeleteAttendance(recordIds);
+      await onDeleteAttendance(
+        recordIds,
+        selectedAttendance?.id,
+        deleteWholeDate,
+      );
       const remainingRecords = editableRecords.filter(
         (record) => !recordIds.includes(record.id),
       );
@@ -157,9 +164,11 @@ export default function AttendanceViewer({
         );
       }
       alert(
-        recordIds.length === 1
-          ? "Participant attendance record deleted successfully."
-          : "Selected participant attendance records deleted successfully.",
+        deleteWholeDate
+          ? "Attendance for this date deleted successfully."
+          : recordIds.length === 1
+            ? "Participant attendance record deleted successfully."
+            : "Selected participant attendance records deleted successfully.",
       );
     } catch (error) {
       console.error("Attendance deletion failed:", error);

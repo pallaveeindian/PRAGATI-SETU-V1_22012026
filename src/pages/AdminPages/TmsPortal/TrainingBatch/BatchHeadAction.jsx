@@ -1,4 +1,4 @@
-// src\pages\AdminPages\TmsPortal\TrainingBatch\BatchHeadAction.jsx
+//AdminPages/TmsPortal/TrainingBatch/BatchHeadAction.jsx
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -15,6 +15,7 @@ export default function BatchHeaderActions({
   loadingClosureInfo,
   closureRequest,
   onRefresh,
+  onHistory,
   onBack,
   batchData,
 }) {
@@ -140,7 +141,9 @@ export default function BatchHeaderActions({
             </button>
             <button
               className="btn-primary"
-              onClick={() => navigate(`/tms/batches/${batchId}/history`)}
+              onClick={
+                onHistory || (() => navigate(`/tms/batches/${batchId}/history`))
+              }
             >
               <FontAwesomeIcon
                 icon={faStopwatch}

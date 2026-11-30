@@ -50,13 +50,6 @@ const ROLE_ICON_COLORS = {
 };
 
 const USER_ROLES = [
-  { key: "bmmu", label: "BMMU Users", id: roleIdFor("bmmu"), icon: FaBuilding },
-  {
-    key: "dmmu",
-    label: "DMMU Users",
-    id: roleIdFor("dmmu"),
-    icon: FaMapMarkerAlt,
-  },
   {
     key: "smmu",
     label: "SMMU Users",
@@ -64,10 +57,30 @@ const USER_ROLES = [
     icon: FaUniversity,
   },
   {
+    key: "dmmu",
+    label: "DMMU Users",
+    id: roleIdFor("dmmu"),
+    icon: FaMapMarkerAlt,
+  },
+  { key: "bmmu", label: "BMMU Users", id: roleIdFor("bmmu"), icon: FaBuilding },
+
+  {
     key: "training_partner",
     label: "Training Partner Users",
     id: roleIdFor("training_partner"),
     icon: FaHandshake,
+  },
+  {
+    key: "dtp",
+    label: "District TC Users",
+    id: roleIdFor("dtp"),
+    icon: FaMapMarkerAlt,
+  },
+  {
+    key: "tp_contact_person",
+    label: "Training Center",
+    id: roleIdFor("tp_contact_person"),
+    icon: FaAddressCard,
   },
   {
     key: "crp_ld",
@@ -105,18 +118,7 @@ const USER_ROLES = [
     id: roleIdFor("dcnrlm"),
     icon: FaGlobe,
   },
-  {
-    key: "tp_contact_person",
-    label: "TC Contact Person Users",
-    id: roleIdFor("tp_contact_person"),
-    icon: FaAddressCard,
-  },
-  {
-    key: "dtp",
-    label: "DTP Users",
-    id: roleIdFor("dtp"),
-    icon: FaMapMarkerAlt,
-  },
+
   {
     key: "smm_uppld",
     label: "SMM UPPLD Users",
@@ -146,6 +148,7 @@ const UserManagement = () => {
     recovery_email: "",
     recovery_mobile: "",
     is_active: true,
+    is_locked: false,
     reset_password: false,
   });
   const [resetPasswordValue, setResetPasswordValue] = useState("");
@@ -343,6 +346,7 @@ const UserManagement = () => {
         recovery_email: user.recovery_email || user.email || "",
         recovery_mobile: user.recovery_mobile || user.mobile || "",
         is_active: normalizeBoolean(user.is_active),
+        is_locked: normalizeBoolean(user.is_locked),
         reset_password: false,
       });
       setResetPasswordValue("");
@@ -362,7 +366,13 @@ const UserManagement = () => {
       return;
     }
 
-    setActionLoading(updates.reset_password ? "reset" : "lock");
+    setActionLoading(
+      updates.reset_password
+        ? "reset"
+        : updates.is_active !== undefined
+          ? "status"
+          : "lock",
+    );
     setActionMessage({ type: "", text: "" });
     try {
       const response = await LOOKUP_API.users.partialUpdate(userId, updates);
@@ -382,10 +392,15 @@ const UserManagement = () => {
       setActionMessage({ type: "success", text: successMessage });
       setProfileModal((current) => ({
         ...current,
-        user:
-          updates.is_locked === undefined
-            ? current.user
-            : { ...current.user, is_locked: updates.is_locked },
+        user: {
+          ...current.user,
+          ...(updates.is_locked !== undefined
+            ? { is_locked: updates.is_locked }
+            : {}),
+          ...(updates.is_active !== undefined
+            ? { is_active: updates.is_active }
+            : {}),
+        },
       }));
       triggerRefresh();
     } catch (err) {
@@ -404,11 +419,19 @@ const UserManagement = () => {
   const handleResetPassword = () =>
     manageUser({ reset_password: true }, "Password reset successfully.");
 
-  const handleToggleLock = () => {
-    const isLocked = normalizeBoolean(profileModal.user?.is_locked);
+  const handleSaveLockStatus = () => {
+    const isLocked = Boolean(editForm.is_locked);
     manageUser(
-      isLocked ? { unlock_account: true, is_locked: 0 } : { is_locked: 1 },
-      isLocked ? "User unlocked successfully." : "User locked successfully.",
+      isLocked ? { is_locked: 1 } : { unlock_account: true, is_locked: 0 },
+      isLocked ? "User locked successfully." : "User unlocked successfully.",
+    );
+  };
+
+  const handleSaveStatus = () => {
+    const isActive = Boolean(editForm.is_active);
+    manageUser(
+      { is_active: isActive ? 1 : 0 },
+      `User ${isActive ? "activated" : "deactivated"} successfully.`,
     );
   };
 
@@ -774,11 +797,32 @@ const UserManagement = () => {
                   Account Status
                   <select
                     value={editForm.is_active ? "active" : "inactive"}
-                    disabled
+                    onChange={(event) =>
+                      setEditForm((current) => ({
+                        ...current,
+                        is_active: event.target.value === "active",
+                      }))
+                    }
                     style={styles.formInput}
                   >
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
+                  </select>
+                </label>
+                <label style={styles.formLabel}>
+                  Lock Status
+                  <select
+                    value={editForm.is_locked ? "locked" : "unlocked"}
+                    onChange={(event) =>
+                      setEditForm((current) => ({
+                        ...current,
+                        is_locked: event.target.value === "locked",
+                      }))
+                    }
+                    style={styles.formInput}
+                  >
+                    <option value="unlocked">Unlocked</option>
+                    <option value="locked">Locked</option>
                   </select>
                 </label>
                 <label style={styles.formLabel}>
@@ -954,6 +998,20 @@ const UserManagement = () => {
               <div style={styles.editActions}>
                 <button
                   type="button"
+                  onClick={handleSaveStatus}
+                  disabled={
+                    Boolean(actionLoading) ||
+                    editForm.is_active ===
+                      normalizeBoolean(profileModal.user.is_active)
+                  }
+                  style={styles.statusSaveBtn}
+                >
+                  {actionLoading === "status"
+                    ? "Saving Status..."
+                    : "Save Status"}
+                </button>
+                <button
+                  type="button"
                   onClick={handleResetPassword}
                   disabled={Boolean(actionLoading) || !editForm.reset_password}
                   style={styles.resetBtn}
@@ -965,27 +1023,17 @@ const UserManagement = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={handleToggleLock}
-                  disabled={Boolean(actionLoading)}
-                  style={
-                    normalizeBoolean(profileModal.user.is_locked)
-                      ? styles.unlockBtn
-                      : styles.lockBtn
+                  onClick={handleSaveLockStatus}
+                  disabled={
+                    Boolean(actionLoading) ||
+                    editForm.is_locked ===
+                      normalizeBoolean(profileModal.user.is_locked)
                   }
+                  style={styles.statusSaveBtn}
                 >
-                  {actionLoading === "lock" ? (
-                    "Updating..."
-                  ) : normalizeBoolean(profileModal.user.is_locked) ? (
-                    <>
-                      <FaUnlock style={styles.buttonIcon} />
-                      Unlock User
-                    </>
-                  ) : (
-                    <>
-                      <FaLock style={styles.buttonIcon} />
-                      Lock User
-                    </>
-                  )}
+                  {actionLoading === "lock"
+                    ? "Saving Lock Status..."
+                    : "Save Lock Status"}
                 </button>
                 <button
                   type="button"
@@ -1356,31 +1404,15 @@ const styles = {
     fontSize: "12px",
     boxShadow: "0 3px 8px rgba(217, 119, 6, 0.2)",
   },
-  lockBtn: {
+  statusSaveBtn: {
     padding: "8px 14px",
-    background: "linear-gradient(135deg, #ef4444, #dc2626)",
+    background: "linear-gradient(135deg, #2563eb, #1d4ed8)",
     color: "#fff",
     border: "none",
     borderRadius: "8px",
     cursor: "pointer",
     fontWeight: "600",
     fontSize: "12px",
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "6px",
-  },
-  unlockBtn: {
-    padding: "8px 14px",
-    background: "linear-gradient(135deg, #10b981, #059669)",
-    color: "#fff",
-    border: "none",
-    borderRadius: "8px",
-    cursor: "pointer",
-    fontWeight: "600",
-    fontSize: "12px",
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "6px",
   },
   paginationContainer: {
     display: "flex",
