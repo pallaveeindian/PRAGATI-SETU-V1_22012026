@@ -94,7 +94,32 @@ export default function TrainingBatchDetail({ batchId: batchIdProp, onBack }) {
     handleRefresh();
   }
 
-  async function handleDeleteAttendance(attendanceIds) {
+  async function handleDeleteAttendance(
+    attendanceIds,
+    dailyAttendanceId,
+    deleteWholeDate = false,
+  ) {
+    if (deleteWholeDate && dailyAttendanceId != null) {
+      const participantResults = await Promise.allSettled(
+        attendanceIds.map((attendanceId) =>
+          TMS_API.participantAttendance.destroy(attendanceId),
+        ),
+      );
+
+      await TMS_API.batchAttendance.destroy(dailyAttendanceId);
+      handleRefresh();
+
+      const failedCount = participantResults.filter(
+        (result) => result.status === "rejected",
+      ).length;
+      if (failedCount > 0) {
+        throw new Error(
+          `${failedCount} participant attendance record(s) could not be deleted. The date attendance row has been deleted and the list has been refreshed.`,
+        );
+      }
+      return;
+    }
+
     const results = await Promise.allSettled(
       attendanceIds.map((attendanceId) =>
         TMS_API.participantAttendance.destroy(attendanceId),
