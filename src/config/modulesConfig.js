@@ -51,7 +51,7 @@ export const MODULES_CONFIG = [
     bg: ldmsBG,
     path: "/module-login?module=ldms",
     level: "All",
-    maintenanceUntil: null, // "permanent" means ALWAYS INACTIVE
+    maintenanceUntil: "permanent", // "permanent" means ALWAYS INACTIVE
   },
   {
     id: "mou",
@@ -65,7 +65,7 @@ export const MODULES_CONFIG = [
     level: "Block",
     // Example of a module under maintenance. Change this date to test the countdown!
     // Format: "YYYY-MM-DDTHH:mm:ss"
-    maintenanceUntil: null,
+    maintenanceUntil: "permanent",
   },
   {
     id: "epsms",
@@ -89,7 +89,7 @@ export const MODULES_CONFIG = [
     color: "#ea3333",
     path: "/module-login?module=prerna",
     level: "Block",
-    maintenanceUntil: null, // "permanent" means ALWAYS INACTIVE
+    maintenanceUntil: "permanent", // "permanent" means ALWAYS INACTIVE
   },
   {
     id: "pmuadmin",

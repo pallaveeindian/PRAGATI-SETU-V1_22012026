@@ -12,7 +12,7 @@ export default function Footer() {
     en: {
       brandDesc:
         "Pragati Setu is a unified digital platform for monitoring, analytics, and governance, empowering Self Help Groups and rural institutions across Uttar Pradesh.",
-      lastUpdated: "Last Updated: 30 Nov, 2026",
+      lastUpdated: "Last Updated: 03 Dec, 2026",
 
       col1: "Pragati Setu",
       col1Links: [
