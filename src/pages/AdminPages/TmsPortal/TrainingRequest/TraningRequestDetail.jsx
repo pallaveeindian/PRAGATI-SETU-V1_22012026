@@ -8,6 +8,7 @@ import AdminSidebar from "../../Layout/AdminSidebar";
 import { AuthContext } from "../../../../contexts/AuthContext";
 import api, { TMS_API, LOOKUP_API } from "../../../../api/axios";
 import { getCanonicalRole } from "../../../../utils/roleUtils";
+import LokOSFetcher from "../../../TMS/LokOSFetcher";
 
 const DETAIL_CACHE_PREFIX = "tms_tr_detail_cache_v1::";
 
@@ -97,7 +98,9 @@ export default function TrainingRequestDetail() {
   const [navCollapsed, setNavCollapsed] = useState(false);
   // overall loading for "load ALL apis"
   const [loadingAll, setLoadingAll] = useState(false);
-
+  // LokOS Profile Modal state
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedRow, setSelectedRow] = useState(null);
   // training request object
   const [tr, setTr] = useState(() => {
     const c = loadCache(id);
@@ -147,8 +150,63 @@ export default function TrainingRequestDetail() {
   // simple refresh token to trigger useEffect
   const [refreshToken, setRefreshToken] = useState(0);
 
-  // guard against concurrent fetchAll calls (prevents duplicate network calls in StrictMode)
+  // guard against concurrent fetchAll calls
   const inFlightRef = useRef(false);
+
+  // SURGICAL ADDITION: Selection state for participant removal
+  const [selectedParticipants, setSelectedParticipants] = useState(new Set());
+  const [isRemoving, setIsRemoving] = useState(false);
+
+  // SURGICAL ADDITION: Removal Handler
+  const handleRemoveParticipants = async () => {
+    if (selectedParticipants.size === 0) return;
+    const confirmStr = `Are you sure you want to remove ${selectedParticipants.size} participant(s)? They will be sent back to the draft pool.`;
+    if (!window.confirm(confirmStr)) return;
+
+    setIsRemoving(true);
+    try {
+      // SURGICAL REPLACEMENT: Call the new bulk removal API
+      const payload = {
+        tr_id: id, // Extracted from useParams()
+        participant_ids: Array.from(selectedParticipants).join(","),
+      };
+
+      await api.post("/tms/tr-participants/bulk-remove/", payload);
+
+      alert("Participants successfully removed.");
+      setSelectedParticipants(new Set());
+      setRefreshToken((t) => t + 1); // Refresh data
+    } catch (err) {
+      console.error("Failed to remove participants", err);
+      // Extract exact error message from backend (e.g., if engaged in batch)
+      const errMsg =
+        err?.response?.data?.error ||
+        "An error occurred while removing participants.";
+      alert(errMsg);
+    } finally {
+      setIsRemoving(false);
+    }
+  };
+  const handleSelectParticipant = (id, checked) => {
+    setSelectedParticipants((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+
+  const handleSelectAllOnPage = (e) => {
+    const checked = e.target.checked;
+    setSelectedParticipants((prev) => {
+      const next = new Set(prev);
+      paginatedParticipants.forEach((p) => {
+        if (checked) next.add(p.id);
+        else next.delete(p.id);
+      });
+      return next;
+    });
+  };
 
   /* ----------------- training plan fetch (fast path: list with fields) ----------------- */
   async function fetchTrainingPlan(planId) {
@@ -539,31 +597,83 @@ export default function TrainingRequestDetail() {
     await openParticipantModal("Beneficiary Detail", p);
   }
 
-  async function onViewTrainer(p) {
-    const trainerId = p.trainer || p.id;
-    try {
-      const resp = await TMS_API.masterTrainers.retrieve(trainerId);
-      const payload = resp?.data ?? resp ?? null;
+  async function onViewParticipant(p, type) {
+    if (type === "TRAINER") {
+      const trainerId = p.master_trainer_id || p.trainer || p.id;
+      try {
+        const resp = await TMS_API.masterTrainers.retrieve(trainerId);
+        const payload = resp?.data ?? resp ?? null;
 
-      // Format trainer display fields: id, full_name, mobile_no, aadhaar_no, remarks, registered_on
-      const disp = {
-        "Trainer ID": payload?.id ?? trainerId,
-        "Full Name": payload?.full_name ?? payload?.name ?? "-",
-        Mobile: payload?.mobile_no ?? "-",
-        Aadhaar: payload?.aadhaar_no ?? "-",
-        Remarks: payload?.remarks ?? "-",
-        "Registered On": fmtDate(payload?.registered_on),
-      };
-      openParticipantModal("Trainer Detail", disp);
-    } catch (e) {
-      // fallback to showing the row data
-      const disp = {
-        "Trainer ID": p.trainer || p.id,
-        "Full Name": p.full_name || "-",
-        Mobile: p.mobile_no || "-",
-        "Registered On": fmtDate(p.registered_on),
-      };
-      openParticipantModal("Trainer Detail", disp);
+        const disp = {
+          "Trainer ID": payload?.id ?? trainerId,
+          "Full Name": payload?.full_name ?? payload?.name ?? "-",
+          Mobile: payload?.mobile_no ?? "-",
+          Aadhaar: payload?.aadhaar_no ?? "-",
+          Remarks: payload?.remarks ?? "-",
+          "Registered On": fmtDate(payload?.registered_on),
+        };
+        openParticipantModal("Trainer Detail", disp);
+      } catch (e) {
+        const disp = {
+          "Trainer ID": trainerId,
+          "Full Name": p.full_name || "-",
+          Mobile: p.mobile_no || "-",
+          "Registered On": fmtDate(p.registered_on),
+        };
+        openParticipantModal("Trainer Detail", disp);
+      }
+    } else if (type === "STAFF") {
+      const employeeId = p.employee_id || p.staff || p.id;
+
+      try {
+        const resp = await TMS_API.staff.retrieve(employeeId);
+        const payload = resp?.data ?? resp ?? {};
+
+        const disp = {
+          "Employee ID": payload?.employee_id ?? employeeId,
+          "Full Name": payload?.full_name ?? "-",
+          Designation: payload?.designation ?? "-",
+          Theme: payload?.theme_name ?? "-",
+          District:
+            payload?.district_name_en ??
+            payload?.district_name ??
+            staffDistrictFallback ??
+            "-",
+          Block: payload?.block_name_en ?? payload?.block_name ?? "-",
+          Mobile: payload?.mobile ?? "-",
+          Email: payload?.email ?? "-",
+          Gender: payload?.gender ?? "-",
+          "Social Category": payload?.social_category ?? "-",
+          Remarks: payload?.remarks ?? "-",
+          "Registered On": fmtDate(payload?.registered_on),
+        };
+
+        openParticipantModal("Staff Detail", disp);
+      } catch (e) {
+        const staffDistrictFallback =
+          p.district_name_en ||
+          p.district_name ||
+          p.district_id ||
+          trLocNames?.district ||
+          tr?.district ||
+          "-";
+
+        const disp = {
+          "Employee ID": employeeId,
+          "Full Name": p.full_name || "-",
+          Designation: p.designation || "-",
+          Theme: p.theme_name || "-",
+          District: staffDistrictFallback,
+          Block: p.block_name_en || p.block_name || p.block_id || "-",
+          Mobile: p.mobile || "-",
+          Email: p.email || "-",
+          Gender: p.gender || "-",
+          "Social Category": p.social_category || "-",
+          "Registered On": fmtDate(p.registered_on),
+        };
+
+        openParticipantModal("Staff Detail", disp);
+      }
     }
   }
 
@@ -599,8 +709,6 @@ export default function TrainingRequestDetail() {
     }
     fetchMigrated();
   }, [tr?.remarks, id]);
-
-  // Gradient for Training Request Detail page (matching Training Request List)
   const currentGradient =
     "linear-gradient(to bottom, rgb(5, 46, 22) 0%, rgb(20, 83, 45) 12%, rgb(22, 101, 52) 28%, rgb(21, 128, 61) 45%, rgb(22, 163, 74) 60%, rgb(34, 197, 94) 75%, rgb(74, 222, 128) 88%, rgb(187, 247, 208) 100%)";
 
@@ -621,13 +729,6 @@ export default function TrainingRequestDetail() {
           className="main-area"
           style={{ marginLeft: navCollapsed ? 72 : 250, minWidth: 0 }}
         >
-          {/* <TopNav
-          left={
-            <div className="app-title">
-              Pragati Setu — Training Request Detail
-            </div>
-          }
-        /> */}
           <main
             style={{
               padding: 20,
@@ -655,12 +756,7 @@ export default function TrainingRequestDetail() {
                     Refresh
                   </button>
 
-                  <button
-                    className="btn-outline"
-                    onClick={() =>
-                      navigate("/admin/dashboard?section=training-requests")
-                    }
-                  >
+                  <button className="btn-outline" onClick={() => navigate(-1)}>
                     Back
                   </button>
                 </div>
@@ -773,6 +869,20 @@ export default function TrainingRequestDetail() {
                           </>
                         )}
 
+                        {/* SURGICAL ADDITION: Remove Button */}
+                        {selectedParticipants.size > 0 && (
+                          <button
+                            className="btn-danger"
+                            onClick={handleRemoveParticipants}
+                            disabled={isRemoving}
+                            style={{ marginLeft: 16 }}
+                          >
+                            {isRemoving
+                              ? "Removing..."
+                              : `Remove Selected (${selectedParticipants.size})`}
+                          </button>
+                        )}
+
                         <div
                           style={{
                             marginLeft: "auto",
@@ -800,7 +910,26 @@ export default function TrainingRequestDetail() {
                           <table className="training-table">
                             <thead>
                               <tr>
+                                {/* SURGICAL ADDITION: Checkbox Header */}
+                                <th
+                                  style={{ width: "40px", textAlign: "center" }}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    onChange={handleSelectAllOnPage}
+                                    checked={
+                                      paginatedParticipants.length > 0 &&
+                                      paginatedParticipants.every((p) =>
+                                        selectedParticipants.has(p.id),
+                                      )
+                                    }
+                                  />
+                                </th>
                                 <th>S.No.</th>
+                                <th>District</th>
+                                <th>Block</th>
+                                <th>Panchayat</th>
+                                <th>Village</th>
                                 <th>SHG Code</th>
                                 <th>Member Code</th>
                                 <th>Name</th>
@@ -809,17 +938,34 @@ export default function TrainingRequestDetail() {
                                 <th>Social Category</th>
                                 <th>PLD</th>
                                 <th>View</th>
+                                <th>LokOS Profile</th>
                               </tr>
                             </thead>
-
                             <tbody>
                               {paginatedParticipants.map((p, index) => (
                                 <tr key={p.id}>
+                                  {/* SURGICAL ADDITION: Checkbox Cell */}
+                                  <td style={{ textAlign: "center" }}>
+                                    <input
+                                      type="checkbox"
+                                      checked={selectedParticipants.has(p.id)}
+                                      onChange={(e) =>
+                                        handleSelectParticipant(
+                                          p.id,
+                                          e.target.checked,
+                                        )
+                                      }
+                                    />
+                                  </td>
                                   <td>
                                     {(currentPage - 1) * rowsPerPage +
                                       index +
                                       1}
                                   </td>
+                                  <td>{p.district_name_en || "-"}</td>
+                                  <td>{p.block_name_en || "-"}</td>
+                                  <td>{p.panchayat_name_en || "-"}</td>
+                                  <td>{p.village_name_english || "-"}</td>
                                   <td>{p.lokos_shg_code}</td>
                                   <td>{p.lokos_member_code}</td>
                                   <td>{p.member_name}</td>
@@ -835,16 +981,43 @@ export default function TrainingRequestDetail() {
                                       View
                                     </button>
                                   </td>
+                                  <td>
+                                    <button
+                                      className="view-btn"
+                                      onClick={() => {
+                                        setSelectedRow(p);
+                                        setIsModalOpen(true);
+                                      }}
+                                    >
+                                      Open
+                                    </button>
+                                  </td>
                                 </tr>
                               ))}
                             </tbody>
                           </table>
                         </div>
-                      ) : (
+                      ) : (tr.training_type || "").toUpperCase() ===
+                        "TRAINER" ? (
                         <div className="table-container">
                           <table className="training-table">
                             <thead>
                               <tr>
+                                {/* SURGICAL ADDITION: Checkbox Header */}
+                                <th
+                                  style={{ width: "40px", textAlign: "center" }}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    onChange={handleSelectAllOnPage}
+                                    checked={
+                                      paginatedParticipants.length > 0 &&
+                                      paginatedParticipants.every((p) =>
+                                        selectedParticipants.has(p.id),
+                                      )
+                                    }
+                                  />
+                                </th>
                                 <th>S.No.</th>
                                 <th>Trainer ID</th>
                                 <th>Full Name</th>
@@ -852,10 +1025,22 @@ export default function TrainingRequestDetail() {
                                 <th>View</th>
                               </tr>
                             </thead>
-
                             <tbody>
                               {paginatedParticipants.map((p, index) => (
                                 <tr key={p.id}>
+                                  {/* SURGICAL ADDITION: Checkbox Cell */}
+                                  <td style={{ textAlign: "center" }}>
+                                    <input
+                                      type="checkbox"
+                                      checked={selectedParticipants.has(p.id)}
+                                      onChange={(e) =>
+                                        handleSelectParticipant(
+                                          p.id,
+                                          e.target.checked,
+                                        )
+                                      }
+                                    />
+                                  </td>
                                   <td>
                                     {(currentPage - 1) * rowsPerPage +
                                       index +
@@ -869,7 +1054,82 @@ export default function TrainingRequestDetail() {
                                   <td>
                                     <button
                                       className="view-btn"
-                                      onClick={() => onViewTrainer(p)}
+                                      onClick={() =>
+                                        onViewParticipant(p, "TRAINER")
+                                      }
+                                    >
+                                      View
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : (
+                        // SURGICAL ADDITION: STAFF Table Layout
+                        <div className="table-container">
+                          <table className="training-table">
+                            <thead>
+                              <tr>
+                                {/* SURGICAL ADDITION: Checkbox Header */}
+                                <th
+                                  style={{ width: "40px", textAlign: "center" }}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    onChange={handleSelectAllOnPage}
+                                    checked={
+                                      paginatedParticipants.length > 0 &&
+                                      paginatedParticipants.every((p) =>
+                                        selectedParticipants.has(p.id),
+                                      )
+                                    }
+                                  />
+                                </th>
+                                <th>S.No.</th>
+                                <th>Employee ID</th>
+                                <th>Name</th>
+                                <th>Designation</th>
+                                <th>Theme</th>
+                                <th>District</th>
+                                <th>View</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {paginatedParticipants.map((p, index) => (
+                                <tr key={p.id}>
+                                  {/* SURGICAL ADDITION: Checkbox Cell */}
+                                  <td style={{ textAlign: "center" }}>
+                                    <input
+                                      type="checkbox"
+                                      checked={selectedParticipants.has(p.id)}
+                                      onChange={(e) =>
+                                        handleSelectParticipant(
+                                          p.id,
+                                          e.target.checked,
+                                        )
+                                      }
+                                    />
+                                  </td>
+                                  <td>
+                                    {(currentPage - 1) * rowsPerPage +
+                                      index +
+                                      1}
+                                  </td>
+                                  <td>{p.employee_id || "-"}</td>
+                                  <td>{p.full_name || "-"}</td>
+                                  <td>{p.designation || "-"}</td>
+                                  <td>{p.theme_name || "-"}</td>
+                                  <td>
+                                    {p.district_name_en || p.district_id || "-"}
+                                  </td>
+                                  <td>
+                                    <button
+                                      className="view-btn"
+                                      onClick={() =>
+                                        onViewParticipant(p, "STAFF")
+                                      }
                                     >
                                       View
                                     </button>
@@ -931,15 +1191,23 @@ export default function TrainingRequestDetail() {
                                 {(tr?.training_type || "").toUpperCase() ===
                                 "BENEFICIARY" ? (
                                   <>
+                                    <th>LokOS Profile</th>
                                     <th>SHG Code</th>
                                     <th>Member Code</th>
                                     <th>Name</th>
                                   </>
-                                ) : (
+                                ) : (tr?.training_type || "").toUpperCase() ===
+                                  "TRAINER" ? (
                                   <>
                                     <th>Trainer ID</th>
                                     <th>Full Name</th>
                                     <th>Mobile</th>
+                                  </>
+                                ) : (
+                                  <>
+                                    <th>Employee ID</th>
+                                    <th>Name</th>
+                                    <th>Designation</th>
                                   </>
                                 )}
                                 <th>Batch Code</th>
@@ -953,15 +1221,35 @@ export default function TrainingRequestDetail() {
                                   {(tr?.training_type || "").toUpperCase() ===
                                   "BENEFICIARY" ? (
                                     <>
+                                      <td>
+                                        {" "}
+                                        <button
+                                          className="view-btn"
+                                          onClick={() => {
+                                            setSelectedRow(p);
+                                            setIsModalOpen(true);
+                                          }}
+                                        >
+                                          Open
+                                        </button>
+                                      </td>
                                       <td>{p.lokos_shg_code || "-"}</td>
                                       <td>{p.lokos_member_code || "-"}</td>
                                       <td>{p.member_name || "-"}</td>
                                     </>
                                   ) : (
+                                      tr?.training_type || ""
+                                    ).toUpperCase() === "TRAINER" ? (
                                     <>
                                       <td>{p.master_trainer_id || p.id}</td>
                                       <td>{p.full_name || "-"}</td>
                                       <td>{p.mobile_no || "-"}</td>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <td>{p.employee_id || "-"}</td>
+                                      <td>{p.full_name || "-"}</td>
+                                      <td>{p.designation || "-"}</td>
                                     </>
                                   )}
                                   <td
@@ -1058,9 +1346,7 @@ export default function TrainingRequestDetail() {
                                             fontSize: 12,
                                           }}
                                           onClick={() =>
-                                            navigate(
-                                              `/admin/trainingrequestdetail/${r.id}?from=training-requests`,
-                                            )
+                                            navigate(`/tms/tr-detail/${r.id}`)
                                           }
                                         >
                                           View Request
@@ -1125,7 +1411,38 @@ export default function TrainingRequestDetail() {
                     )}
 
                     {/* ACTION BUTTONS */}
-                    <div style={{ marginTop: 12 }}></div>
+                    <div
+                      style={{
+                        marginTop: 24,
+                        display: "flex",
+                        justifyContent: "flex-end",
+                      }}
+                    >
+                      {isTP &&
+                        ["STAFF", "TRAINER"].includes(
+                          (tr?.training_type || "").toUpperCase(),
+                        ) &&
+                        tr?.status === "BATCHING" && (
+                          <button
+                            className="btn-primary"
+                            style={{
+                              padding: "12px 24px",
+                              fontSize: "15px",
+                              fontWeight: "600",
+                              background:
+                                "linear-gradient(135deg, #16a34a 0%, #15803d 100%)",
+                              boxShadow: "0 4px 12px rgba(22, 163, 74, 0.2)",
+                            }}
+                            onClick={() =>
+                              navigate(`/tms/tp/staff-batch-creator/${id}`, {
+                                state: { trId: id },
+                              })
+                            }
+                          >
+                            Create Staff Batch
+                          </button>
+                        )}
+                    </div>
                   </>
                 )}
               </div>
@@ -1152,191 +1469,220 @@ export default function TrainingRequestDetail() {
 
       {/* STYLES */}
       <style>{`
-.content-area {
-  display: block;
-  flex: 1;
-  width: 100%;
-}
+        .content-area {
+          display: flex;
+          flex: 1;
+          width: 100%;
+        }
 
-.card-ui{
-  background:#fff;
-  padding:16px;
-  border-radius:10px;
-  border:2px solid #3d6ba6;
-  box-shadow:0 4px 10px rgba(0,0,0,0.05);
-}
+        .card-ui{
+          background:#fff;
+          padding:16px;
+          border-radius:10px;
+          border:2px solid #3d6ba6;
+          box-shadow:0 4px 10px rgba(0,0,0,0.05);
+        }
 
-.summary-box{
-  display:flex;
-  flex-wrap:wrap;
-  gap:20px;
-  margin-bottom:12px;
-  color:#2b4e72;
-}
+        .summary-box{
+          display:flex;
+          flex-wrap:wrap;
+          gap:20px;
+          margin-bottom:12px;
+          color:#2b4e72;
+        }
 
-.status-badge{
-  background:#a7c6ed;
-  color:#2b4e72;
-  padding:4px 10px;
-  border-radius:6px;
-  font-weight:700;
-}
+        .status-badge{
+          background:#a7c6ed;
+          color:#2b4e72;
+          padding:4px 10px;
+          border-radius:6px;
+          font-weight:700;
+        }
 
-.status-panel{
-  padding:12px;
-  border-radius:6px;
-  background:#f4f8fd;
-  border-left:4px solid #3d6ba6;
-  margin-bottom:14px;
-}
+        .status-panel{
+          padding:12px;
+          border-radius:6px;
+          background:#f4f8fd;
+          border-left:4px solid #3d6ba6;
+          margin-bottom:14px;
+        }
 
-.participant-toolbar{
-  display:flex;
-  gap:8px;
-  align-items:center;
-  margin-bottom:10px;
-}
+        .participant-toolbar{
+          display:flex;
+          gap:8px;
+          align-items:center;
+          margin-bottom:10px;
+        }
 
-.input-filter{
-  border:1px solid #3d6ba6;
-  padding:6px 10px;
-  border-radius:6px;
-  outline:"none"
-}
+        .input-filter{
+          border:1px solid #3d6ba6;
+          padding:6px 10px;
+          border-radius:6px;
+          outline:"none"
+        }
 
-.table-container{
-  max-height:420px;
-  overflow:auto;
-  border:1px solid #e4ecf5;
-  border-radius:8px;
-}
+        .table-container{
+          max-height:420px;
+          overflow:auto;
+          border:1px solid #e4ecf5;
+          border-radius:8px;
+        }
 
-.training-table{
-  width:100%;
-  border-collapse:collapse;
-  font-size:14px;
-}
+        .training-table{
+          width:100%;
+          border-collapse:collapse;
+          font-size:14px;
+        }
 
-.training-table thead{
-  background:#3d6ba6;
-  color:white;
-  position:sticky;
-  top:0;
-}
+        .training-table thead{
+          background:#3d6ba6;
+          color:white;
+          position:sticky;
+          top:0;
+        }
 
-.training-table th{
-  padding:10px;
-  text-align:left;
-  border-right:1px solid rgba(255,255,255,0.2);
-}
+        .training-table th{
+          padding:10px;
+          text-align:left;
+          border-right:1px solid rgba(255,255,255,0.2);
+        }
 
-.training-table th:last-child{
-  border-right:none;
-}
+        .training-table th:last-child{
+          border-right:none;
+        }
 
-.training-table td{
-  padding:10px;
-  border-bottom:1px solid #e4ecf5;
-  border-right:1px solid #e4ecf5;
-}
+        .training-table td{
+          padding:10px;
+          border-bottom:1px solid #e4ecf5;
+          border-right:1px solid #e4ecf5;
+        }
 
-.training-table td:last-child{
-  border-right:none;
-}
+        .training-table td:last-child{
+          border-right:none;
+        }
 
-.training-table tbody tr{
-  transition:background 0.2s ease;
-}
+        .training-table tbody tr{
+          transition:background 0.2s ease;
+        }
 
-.training-table tbody tr:nth-child(even){
-  background:#f7fbff;
-}
+        .training-table tbody tr:nth-child(even){
+          background:#f7fbff;
+        }
 
-.training-table tbody tr:hover{
-  background:#e4ecf5;
-}
+        .training-table tbody tr:hover{
+          background:#e4ecf5;
+        }
 
-.view-btn{
-  background:#5a8cc2;
-  color:#fff;
-  border:none;
-  border-radius:6px;
-  padding:5px 12px;
-  cursor:pointer;
-  transition:all .25s ease;
-}
+        .view-btn{
+          background:#5a8cc2;
+          color:#fff;
+          border:none;
+          border-radius:6px;
+          padding:5px 12px;
+          cursor:pointer;
+          transition:all .25s ease;
+        }
 
-.view-btn:hover{
-  transform:translateY(-4px);
-  box-shadow:0 8px 14px rgba(0,0,0,0.15);
-}
+        .view-btn:hover{
+          transform:translateY(-4px);
+          box-shadow:0 8px 14px rgba(0,0,0,0.15);
+        }
 
-.btn-primary{
-  background:#3d6ba6;
-  color:#fff;
-  border:none;
-  border-radius:6px;
-  padding:6px 14px;
-  cursor:pointer;
-  transition:all .25s ease;
-}
+        .btn-primary{
+          background:#3d6ba6;
+          color:#fff;
+          border:none;
+          border-radius:6px;
+          padding:6px 14px;
+          cursor:pointer;
+          transition:all .25s ease;
+        }
 
-.btn-primary:hover{
-  transform:translateY(-3px);
-  box-shadow:0 6px 12px rgba(0,0,0,0.15);
-}
+        .btn-primary:hover{
+          transform:translateY(-3px);
+          box-shadow:0 6px 12px rgba(0,0,0,0.15);
+        }
 
-.btn-outline{
-  background:#5a8cc2;
-  color:#fff;
-  border:none;
-  padding:7px 16px;
-  border-radius:6px;
-  cursor:pointer;
-  transition:all .25s ease;
-}
+        .btn-outline{
+          background:#5a8cc2;
+          color:#fff;
+          border:none;
+          padding:7px 16px;
+          border-radius:6px;
+          cursor:pointer;
+          transition:all .25s ease;
+        }
 
-.btn-outline:hover{
-  transform:translateY(-4px);
-  box-shadow:0 8px 14px rgba(0,0,0,0.15);
-}
+        .btn-outline:hover{
+          transform:translateY(-4px);
+          box-shadow:0 8px 14px rgba(0,0,0,0.15);
+        }
 
-.action-box{
-  background:#f4f8fd;
-  border-left:4px solid #5a8cc2;
-  padding:10px;
-  margin-bottom:10px;
-}
+        .action-box{
+          background:#f4f8fd;
+          border-left:4px solid #5a8cc2;
+          padding:10px;
+          margin-bottom:10px;
+        }
 
-.modal-grid{
-  display:grid;
-  gap:10px;
-}
+        .modal-grid{
+          display:grid;
+          gap:10px;
+        }
 
-.modal-row{
-  display:flex;
-  gap:12px;
-  padding:6px 0;
-  border-bottom:1px solid #e4ecf5;
-}
+        .modal-row{
+          display:flex;
+          gap:12px;
+          padding:6px 0;
+          border-bottom:1px solid #e4ecf5;
+        }
 
-.modal-label{
-  min-width:160px;
-  font-weight:700;
-  color:#2b4e72;
-}
+        .modal-label{
+          min-width:160px;
+          font-weight:700;
+          color:#2b4e72;
+        }
 
-.modal-value{
-  color:#111;
-}
+        .modal-value{
+          color:#111;
+        }
 
-.table-message{
-  padding:20px;
-  text-align:center;
-  color:#2b4e72;
-}
+        .table-message{
+          padding:20px;
+          text-align:center;
+          color:#2b4e72;
+        }
 
-`}</style>
+        .btn-danger {
+          background: #ef4444;
+          color: #fff;
+          border: none;
+          padding: 7px 16px;
+          border-radius: 6px;
+          cursor: pointer;
+          transition: all .25s ease;
+          font-weight: 600;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+          background: #dc2626;
+          transform: translateY(-2px);
+          box-shadow: 0 4px 10px rgba(239, 68, 68, 0.2);
+        }
+
+        .btn-danger:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+
+      `}</style>
+      <LokOSFetcher
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        lokos_shg_code={selectedRow?.lokos_shg_code}
+        lokos_member_code={selectedRow?.lokos_member_code}
+        fallbackData={selectedRow}
+      />
     </div>
   );
 }

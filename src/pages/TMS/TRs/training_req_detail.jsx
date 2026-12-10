@@ -94,7 +94,9 @@ export default function TrainingRequestDetail() {
   const { user } = useContext(AuthContext) || {};
   const role = getCanonicalRole(user || {});
   const isTP = role === "training_partner" || role === "4";
+  const isBmmu = role === "bmmu" || role === "1";
   const isDmmu = role === "dmmu" || role === "2";
+  const isSmmu = role === "smmu" || role === "3";
   const [navCollapsed, setNavCollapsed] = useState(false);
   // overall loading for "load ALL apis"
   const [loadingAll, setLoadingAll] = useState(false);
@@ -241,14 +243,14 @@ export default function TrainingRequestDetail() {
     if (!blockId) return null;
     try {
       // prefer standard retrieve
-      const resp = await LOOKUP_API.blocks_detail.retrieve(blockId, {
+      const resp = await LOOKUP_API.block_detail.retrieve(blockId, {
         fields: "block_name_en",
       });
       return resp?.data?.block_name_en || null;
     } catch (e) {
       // fallback: try calling detail route if backend exposes it
       try {
-        const resp2 = await LOOKUP_API.blocks_detail.list({
+        const resp2 = await LOOKUP_API.block_detail.list({
           id: blockId,
           fields: "block_name_en",
         });
@@ -262,13 +264,13 @@ export default function TrainingRequestDetail() {
   async function fetchPanchayatNameSafe(panchayatId) {
     if (!panchayatId) return null;
     try {
-      const resp = await LOOKUP_API.panchayats_detail.retrieve(panchayatId, {
+      const resp = await LOOKUP_API.panchayat_detail.retrieve(panchayatId, {
         fields: "panchayat_name_en",
       });
       return resp?.data?.panchayat_name_en || null;
     } catch (e) {
       try {
-        const resp2 = await LOOKUP_API.panchayats_detail.list({
+        const resp2 = await LOOKUP_API.panchayat_detail.list({
           id: panchayatId,
           fields: "panchayat_name_en",
         });
@@ -282,13 +284,13 @@ export default function TrainingRequestDetail() {
   async function fetchVillageNameSafe(villageId) {
     if (!villageId) return null;
     try {
-      const resp = await LOOKUP_API.villages_detail.retrieve(villageId, {
+      const resp = await LOOKUP_API.village_detail.retrieve(villageId, {
         fields: "village_name_english",
       });
       return resp?.data?.village_name_english || null;
     } catch (e) {
       try {
-        const resp2 = await LOOKUP_API.villages_detail.list({
+        const resp2 = await LOOKUP_API.village_detail.list({
           id: villageId,
           fields: "village_name_english",
         });
@@ -867,18 +869,19 @@ export default function TrainingRequestDetail() {
                         )}
 
                         {/* SURGICAL ADDITION: Remove Button */}
-                        {selectedParticipants.size > 0 && (
-                          <button
-                            className="btn-danger"
-                            onClick={handleRemoveParticipants}
-                            disabled={isRemoving}
-                            style={{ marginLeft: 16 }}
-                          >
-                            {isRemoving
-                              ? "Removing..."
-                              : `Remove Selected (${selectedParticipants.size})`}
-                          </button>
-                        )}
+                        {selectedParticipants.size > 0 &&
+                          (isBmmu || isDmmu || isSmmu) && (
+                            <button
+                              className="btn-danger"
+                              onClick={handleRemoveParticipants}
+                              disabled={isRemoving}
+                              style={{ marginLeft: 16 }}
+                            >
+                              {isRemoving
+                                ? "Removing..."
+                                : `Remove Selected (${selectedParticipants.size})`}
+                            </button>
+                          )}
 
                         <div
                           style={{

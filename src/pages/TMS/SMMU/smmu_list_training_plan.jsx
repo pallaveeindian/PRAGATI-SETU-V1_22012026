@@ -479,6 +479,323 @@ export default function SmmuListTrainingPlan() {
           display: flex;
           gap: 8px;
         }
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+/* LARGE DESKTOP */
+@media (min-width: 1400px) {
+  .smmu-main-content {
+    padding: 30px 36px;
+  }
+
+  .smmu-page-title {
+    font-size: 30px;
+  }
+
+  .search-box-wrapper {
+    padding: 22px;
+  }
+
+  .training-table th,
+  .training-table td {
+    padding: 16px 18px;
+    font-size: 14px;
+  }
+
+  .create-btn {
+    padding: 13px 22px;
+    font-size: 15px;
+  }
+}
+
+/* LAPTOP */
+@media (max-width: 1200px) {
+  .smmu-main-content {
+    padding: 22px;
+  }
+
+  .smmu-page-title {
+    font-size: 26px;
+  }
+
+  .training-table {
+    min-width: 850px;
+  }
+
+  .training-table th,
+  .training-table td {
+    padding: 12px;
+    font-size: 13px;
+  }
+
+  .search-input {
+    min-width: 200px;
+  }
+}
+
+/* TABLET / SMALL LAPTOP */
+@media (max-width: 1024px) {
+  .smmu-main-content {
+    padding: 20px;
+  }
+
+  .smmu-page-header {
+    gap: 12px;
+  }
+
+  .smmu-page-title {
+    font-size: 24px;
+  }
+
+  .create-btn {
+    padding: 11px 15px;
+    font-size: 13px;
+  }
+
+  .search-box-wrapper {
+    padding: 15px;
+  }
+
+  .training-table {
+    min-width: 800px;
+  }
+
+  .pagination-wrapper {
+    padding: 14px;
+  }
+}
+
+/* TABLET */
+@media (max-width: 900px) {
+  .smmu-main-content {
+    padding: 16px;
+  }
+
+  .smmu-page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .smmu-page-title {
+    font-size: 23px;
+  }
+
+  .create-btn {
+    width: 100%;
+    max-width: 260px;
+  }
+
+  .search-box-wrapper {
+    padding: 14px;
+  }
+
+  .search-form {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .search-input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .search-btn {
+    width: 100%;
+  }
+
+  .table-wrapper {
+    border-radius: 10px;
+  }
+
+  .table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .training-table {
+    min-width: 780px;
+  }
+
+  .pagination-wrapper {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pagination-info {
+    text-align: center;
+  }
+
+  .pagination-buttons {
+    width: 100%;
+  }
+
+  .pagination-btn {
+    flex: 1;
+  }
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .smmu-main-content {
+    padding: 12px;
+  }
+
+  .smmu-page-header {
+    margin-bottom: 16px;
+    gap: 12px;
+  }
+
+  .smmu-page-title {
+    font-size: 21px;
+    line-height: 1.3;
+  }
+
+  .smmu-page-subtitle {
+    font-size: 12px;
+  }
+
+  .create-btn {
+    width: 100%;
+    max-width: none;
+    padding: 11px 14px;
+    font-size: 13px;
+  }
+
+  .search-box-wrapper {
+    padding: 12px;
+    margin-bottom: 16px;
+  }
+
+  .search-input {
+    padding: 11px 12px;
+    font-size: 13px;
+  }
+
+  .search-btn {
+    padding: 11px;
+    font-size: 13px;
+  }
+
+  .training-table {
+    min-width: 750px;
+  }
+
+  .training-table th,
+  .training-table td {
+    padding: 10px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .action-flex {
+    gap: 6px;
+  }
+
+  .action-btn {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+
+  .pagination-wrapper {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .pagination-info {
+    font-size: 12px;
+  }
+
+  .pagination-btn {
+    padding: 9px 10px;
+    font-size: 12px;
+  }
+
+  .loading-row,
+  .empty-row {
+    padding: 25px !important;
+  }
+}
+
+/* SMALL MOBILE */
+@media (max-width: 400px) {
+  .smmu-main-content {
+    padding: 10px;
+  }
+
+  .smmu-page-title {
+    font-size: 19px;
+  }
+
+  .create-btn {
+    padding: 10px;
+    font-size: 12px;
+  }
+
+  .search-box-wrapper {
+    padding: 10px;
+  }
+
+  .search-input {
+    font-size: 12px;
+  }
+
+  .search-btn {
+    font-size: 12px;
+  }
+
+  .training-table {
+    min-width: 700px;
+  }
+
+  .training-table th,
+  .training-table td {
+    padding: 9px;
+    font-size: 11px;
+  }
+
+  .action-btn {
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+
+  .pagination-wrapper {
+    padding: 10px;
+  }
+
+  .pagination-buttons {
+    gap: 7px;
+  }
+
+  .pagination-btn {
+    padding: 8px 6px;
+    font-size: 11px;
+  }
+}
+
+/* GENERAL OVERFLOW FIX */
+.smmu-page-wrapper,
+.content-area,
+.main-area {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.smmu-main-content {
+  box-sizing: border-box;
+}
+
+.table-wrapper {
+  max-width: 100%;
+}
+
+.table-scroll {
+  max-width: 100%;
+}
+
       `}</style>
 
       <div className="app-shell smmu-page-wrapper">

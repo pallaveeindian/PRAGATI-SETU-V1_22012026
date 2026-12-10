@@ -259,105 +259,426 @@ export default function AdminDistrictMap({
 
       {/* --- STYLES --- */}
       <style>{`
-        .admin-district-map-wrapper {
-          display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; height: 550px; width: 100%;
-        }
         
-        .admin-map-section {
-          position: relative; background: linear-gradient(to bottom, #fff 0%, #fff 35%, #496D9C 90%, #496D9C 100%); border: 2px solid #e2e8f0; border-radius: 12px;
-          display: flex; align-items: center; justify-content: center; overflow: hidden;
-          transition: all 0.3s ease; box-shadow: inset 0 0 20px rgba(0,0,0,0.02);
-        }
-        .admin-map-section:hover { border-color: #93c5fd; }
-        
-        /* Map SVG Hover Targeting */
-        .admin-map-section svg path { transition: fill 0.2s, stroke 0.2s; }
-        .admin-map-section svg path:hover { fill: #3b82f6 !important; stroke: #1e3a8a !important; stroke-width: 1.5px; cursor: crosshair !important; }
-        
-        .map-loader { display: flex; flex-direction: column; align-items: center; color: #3b82f6; font-weight: 600; gap: 12px; }
-        .map-loader.error { color: #ef4444; }
-        .spin-icon { animation: spin 1s linear infinite; }
-        @keyframes spin { 100% { transform: rotate(360deg); } }
+.admin-district-map-wrapper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 20px;
+  height: 550px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
 
-        /* Custom Absolute Tooltip */
-        .admin-map-tooltip {
-          position: absolute; background: #ffffff; border: 1px solid #bae6fd; border-radius: 8px;
-          box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.2); pointer-events: none; z-index: 50;
-          min-width: 220px; overflow: hidden;
-        }
-        .tt-header { background: #eff6ff; color: #1e3a8a; padding: 10px 14px; font-weight: 800; font-size: 14px; text-transform: uppercase; border-bottom: 1px solid #bfdbfe; }
-        .tt-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
-        .tt-row { display: flex; justify-content: space-between; font-size: 13px; color: #475569; font-weight: 500; }
-        .tt-row strong { font-size: 14px; }
+.admin-map-section {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  background: linear-gradient(
+    to bottom,
+    #fff 0%,
+    #fff 35%,
+    #496D9C 90%,
+    #496D9C 100%
+  );
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  box-shadow: inset 0 0 20px rgba(0,0,0,0.02);
+}
 
-        /* Table Section */
-        .admin-map-table-section {
-          background: #ffffff; border: 2px solid #e2e8f0; border-radius: 12px;
-          overflow-y: auto; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02);
-        }
-        .admin-map-table-section table { width: 100%; border-collapse: collapse; font-size: 13px; }
-        .admin-map-table-section th {
-          position: sticky; top: 0; background: #1e3a8a; color: #ffffff;
-          padding: 14px 16px; text-align: left; font-weight: 600; z-index: 10;
-          text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px;
-        }
-        .admin-map-table-section td { padding: 12px 16px; border-bottom: 1px solid #f1f5f9; color: #334155; }
-        
-        .num-col { text-align: right !important; }
-        .font-bold { font-weight: 800; }
+.admin-map-section:hover {
+  border-color: #93c5fd;
+}
 
-        /* Interactive Rows (Hover Only) */
-        .hover-only-row { transition: background-color 0.2s ease; cursor: default; }
-        .hover-only-row:hover, .hovered-row { background: #f8fafc; }
-        
-        /* Top 3 Highlight */
-        .top-3-row { background: #fdfaf0; }
-        .top-3-row:hover, .top-3-row.hovered-row { background: #fef3c7; }
+.admin-map-section svg path {
+  transition: fill 0.2s, stroke 0.2s;
+}
 
-        .muted-box { padding: 40px; text-align: center; color: #64748b; background: #f8fafc; border: 2px dashed #cbd5e1; border-radius: 12px; display: flex; flex-direction: column; align-items: center; }
+.admin-map-section svg path:hover {
+  fill: #3b82f6 !important;
+  stroke: #1e3a8a !important;
+  stroke-width: 1.5px;
+  cursor: crosshair !important;
+}
 
-        .admin-map-viewport {
-          position: relative;
-          width: 100%;
-          height: 100%;
-          overflow: hidden;
+.map-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #3b82f6;
+  font-weight: 600;
+  gap: 12px;
+  text-align: center;
+  padding: 15px;
+}
 
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
+.map-loader.error {
+  color: #ef4444;
+}
 
-        .admin-map-canvas {
-          width: 100%;
-          height: 100%;
+.spin-icon {
+  animation: spin 1s linear infinite;
+}
 
-          display: flex;
-          align-items: center;
-          justify-content: center;
+@keyframes spin {
+  100% {
+    transform: rotate(360deg);
+  }
+}
 
-          overflow: hidden;
-        }
+.admin-map-tooltip {
+  position: absolute;
+  background: #ffffff;
+  border: 1px solid #bae6fd;
+  border-radius: 8px;
+  box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.2);
+  pointer-events: none;
+  z-index: 50;
+  min-width: 220px;
+  max-width: 260px;
+  overflow: hidden;
+}
 
-        .admin-map-canvas > svg {
-          width: 100% !important;
-          height: 100% !important;
+.tt-header {
+  background: #eff6ff;
+  color: #1e3a8a;
+  padding: 10px 14px;
+  font-weight: 800;
+  font-size: 14px;
+  text-transform: uppercase;
+  border-bottom: 1px solid #bfdbfe;
+}
 
-          max-width: 100%;
-          max-height: 100%;
+.tt-body {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 
-          display: block;
+.tt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: #475569;
+  font-weight: 500;
+}
 
-          /*
-          * Never distort the map.
-          */
-          preserveAspectRatio: xMidYMid meet;
-        }
+.tt-row strong {
+  font-size: 14px;
+}
 
-        @media (max-width: 1024px) {
-          .admin-district-map-wrapper { grid-template-columns: 1fr; height: auto; }
-          .admin-map-section { height: 400px; }
-          .admin-map-table-section { max-height: 400px; }
-        }
+.admin-map-table-section {
+  min-width: 0;
+  min-height: 0;
+  background: #ffffff;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: auto;
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02);
+}
+
+.admin-map-table-section table {
+  width: 100%;
+  min-width: 500px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.admin-map-table-section th {
+  position: sticky;
+  top: 0;
+  background: #1e3a8a;
+  color: #ffffff;
+  padding: 14px 16px;
+  text-align: left;
+  font-weight: 600;
+  z-index: 10;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.admin-map-table-section td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #334155;
+}
+
+.num-col {
+  text-align: right !important;
+}
+
+.font-bold {
+  font-weight: 800;
+}
+
+.hover-only-row {
+  transition: background-color 0.2s ease;
+  cursor: default;
+}
+
+.hover-only-row:hover,
+.hovered-row {
+  background: #f8fafc;
+}
+
+.top-3-row {
+  background: #fdfaf0;
+}
+
+.top-3-row:hover,
+.top-3-row.hovered-row {
+  background: #fef3c7;
+}
+
+.muted-box {
+  padding: 40px;
+  text-align: center;
+  color: #64748b;
+  background: #f8fafc;
+  border: 2px dashed #cbd5e1;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.admin-map-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-map-canvas {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.admin-map-canvas > svg {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100%;
+  max-height: 100%;
+  display: block;
+}
+
+/* Large Desktop: 1400px and above */
+@media (min-width: 1400px) {
+  .admin-district-map-wrapper {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 24px;
+    height: 600px;
+  }
+
+  .admin-map-section {
+    padding: 15px;
+  }
+
+  .admin-map-table-section table {
+    font-size: 14px;
+  }
+
+  .admin-map-table-section th {
+    padding: 16px 18px;
+    font-size: 12px;
+  }
+
+  .admin-map-table-section td {
+    padding: 14px 18px;
+  }
+}
+
+/* Laptop: 1200px and below */
+@media (max-width: 1200px) {
+  .admin-district-map-wrapper {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    gap: 14px;
+    height: 500px;
+  }
+
+  .admin-map-table-section th {
+    padding: 11px 10px;
+    font-size: 10px;
+  }
+
+  .admin-map-table-section td {
+    padding: 10px;
+  }
+}
+
+/* Tablet landscape: 1024px and below */
+@media (max-width: 1024px) {
+  .admin-district-map-wrapper {
+    grid-template-columns: 1fr;
+    height: auto;
+    gap: 18px;
+  }
+
+  .admin-map-section {
+    height: 430px;
+    width: 100%;
+  }
+
+  .admin-map-table-section {
+    width: 100%;
+    max-height: 400px;
+  }
+
+  .admin-map-table-section table {
+    min-width: 550px;
+  }
+}
+
+/* Tablet: 900px and below */
+@media (max-width: 900px) {
+  .admin-district-map-wrapper {
+    gap: 15px;
+  }
+
+  .admin-map-section {
+    height: 380px;
+  }
+
+  .admin-map-table-section {
+    max-height: 350px;
+  }
+
+  .admin-map-table-section th {
+    padding: 11px 12px;
+  }
+
+  .admin-map-table-section td {
+    padding: 10px 12px;
+  }
+
+  .admin-map-tooltip {
+    min-width: 190px;
+    max-width: 220px;
+  }
+}
+
+/* Mobile: 600px and below */
+@media (max-width: 600px) {
+  .admin-district-map-wrapper {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .admin-map-section {
+    height: 320px;
+    border-radius: 9px;
+  }
+
+  .admin-map-table-section {
+    max-height: 320px;
+    border-radius: 9px;
+  }
+
+  .admin-map-table-section table {
+    min-width: 520px;
+    font-size: 12px;
+  }
+
+  .admin-map-table-section th {
+    padding: 10px 9px;
+    font-size: 10px;
+  }
+
+  .admin-map-table-section td {
+    padding: 10px 9px;
+  }
+
+  .tt-header {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .tt-body {
+    padding: 9px 10px;
+    gap: 6px;
+  }
+
+  .tt-row,
+  .tt-row strong {
+    font-size: 11px;
+  }
+
+  .admin-map-tooltip {
+    min-width: 170px;
+    max-width: 200px;
+  }
+
+  .muted-box {
+    padding: 25px 15px;
+  }
+}
+
+/* Small Mobile: 400px and below */
+@media (max-width: 400px) {
+  .admin-district-map-wrapper {
+    gap: 10px;
+  }
+
+  .admin-map-section {
+    height: 270px;
+  }
+
+  .admin-map-table-section {
+    max-height: 280px;
+  }
+
+  .admin-map-table-section table {
+    min-width: 480px;
+    font-size: 11px;
+  }
+
+  .admin-map-table-section th {
+    padding: 9px 7px;
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+
+  .admin-map-table-section td {
+    padding: 9px 7px;
+  }
+
+  .admin-map-tooltip {
+    min-width: 155px;
+    max-width: 180px;
+  }
+
+  .tt-header {
+    font-size: 11px;
+    padding: 7px 9px;
+  }
+
+  .tt-body {
+    padding: 8px 9px;
+  }
+
+  .tt-row,
+  .tt-row strong {
+    font-size: 10px;
+  }
+}
+
       `}</style>
     </div>
   );

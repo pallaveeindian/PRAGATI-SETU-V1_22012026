@@ -1,3 +1,4 @@
+// src\pages\TMS\layout\header.jsx
 import React, { useState, useEffect } from "react";
 import { useAuth } from "../../../contexts/AuthContext";
 import prernaLogo from "../../../assets/prernaHd.png";
@@ -234,122 +235,415 @@ const Header = () => {
       {/* ================= STYLES ================= */}
 
       <style>{`
-        .header {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 8px 24px;
-          color: white;
-          background: linear-gradient(90deg,#002073,#0093e1);
-          min-height: 70px;
-        }
+       
+/* ================= HEADER BASE ================= */
 
-        .header-left {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-        }
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 24px;
+  color: white;
+  background: linear-gradient(90deg, #002073, #0093e1);
+  min-height: 70px;
+  width: 100%;
+  box-sizing: border-box;
+}
 
-        .prerna-logo {
-          height: 50px;
-        }
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
 
-        .gov-text {
-          display: flex;
-          flex-direction: column;
-        }
+.prerna-logo {
+  height: 50px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  flex-shrink: 0;
+}
 
-        .pragati-text {
-          color: #ffd700;
-          font-size: 13px;
-        }
+.gov-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
 
-        .header-title {
-          font-size: 20px;
-        }
+.pragati-text {
+  color: #ffd700;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
 
-        .bottom-row {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-        }
+.header-title {
+  font-size: 20px;
+  white-space: nowrap;
+}
 
-        .logo-group img {
-          height: 48px;
-          width: 48px;
-          background: white;
-          border-radius: 50%;
-          padding: 5px;
-        }
+.header-right-container {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 1 1 auto;
+  min-width: 0;
+}
 
-        .nav-actions {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-        }
+.bottom-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
 
-        .change-pass-btn {
-          background: #fd7302;
-          color: #fff;
-          border: none;
-          padding: 7px 16px;
-          border-radius: 8px;
-          font-weight: 600;
-          cursor: pointer;
-        }
+.logo-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
 
-        .modal-overlay {
-          position: fixed;
-          inset: 0;
-          background: rgba(0,0,0,0.6);
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          z-index: 99999;
-        }
+.logo-group img {
+  height: 48px;
+  width: 48px;
+  object-fit: contain;
+  background: white;
+  border-radius: 50%;
+  padding: 5px;
+  box-sizing: border-box;
+}
 
-        .modal {
-          background: white;
-          padding: 16px;
-          border-radius: 10px;
-          width: 300px;
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-        }
+.nav-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
 
-        .modal input {
-          padding: 9px;
-          border: 1px solid #ccc;
-          border-radius: 6px;
-        }
+.nav-actions > * {
+  flex-shrink: 0;
+}
 
-        .modal-actions {
-          display: flex;
-          gap: 10px;
-        }
+.change-pass-btn {
+  background: #fd7302;
+  color: #fff;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
 
-        .modal-actions button {
-          flex: 1;
-          padding: 8px;
-          border: none;
-          border-radius: 6px;
-          cursor: pointer;
-        }
+/* ================= PASSWORD MODAL ================= */
 
-        .modal-actions button:first-child {
-          background: #fd7302;
-          color: #fff;
-        }
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 99999;
+  padding: 15px;
+  box-sizing: border-box;
+}
 
-        .modal-actions button:last-child {
-          background: #ccc;
-        }
+.modal {
+  background: white;
+  padding: 16px;
+  border-radius: 10px;
+  width: 300px;
+  max-width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+}
 
-        .error-text {
-          font-size: 12px;
-          color: red;
-        }
+.modal input {
+  width: 100%;
+  padding: 9px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.modal-actions button {
+  flex: 1;
+  padding: 8px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.modal-actions button:first-child {
+  background: #fd7302;
+  color: #fff;
+}
+
+.modal-actions button:last-child {
+  background: #ccc;
+}
+
+.error-text {
+  font-size: 12px;
+  color: red;
+  overflow-wrap: anywhere;
+}
+
+/* ================= LARGE DESKTOP ================= */
+
+@media (min-width: 1400px) {
+  .header {
+    padding: 10px 30px;
+    min-height: 76px;
+  }
+
+  .prerna-logo {
+    height: 55px;
+  }
+
+  .header-title {
+    font-size: 22px;
+  }
+
+  .logo-group img {
+    height: 52px;
+    width: 52px;
+  }
+
+  .change-pass-btn {
+    padding: 9px 16px;
+    font-size: 14px;
+  }
+}
+
+/* ================= LAPTOP ================= */
+
+@media (max-width: 1200px) {
+  .header {
+    padding: 8px 18px;
+    gap: 10px;
+  }
+
+  .prerna-logo {
+    height: 44px;
+  }
+
+  .header-left {
+    gap: 8px;
+  }
+
+  .header-title {
+    font-size: 17px;
+  }
+
+  .logo-group img {
+    height: 42px;
+    width: 42px;
+  }
+
+  .bottom-row,
+  .nav-actions {
+    gap: 8px;
+  }
+}
+
+/* ================= SMALL LAPTOP ================= */
+
+@media (max-width: 1024px) {
+  .header {
+    padding: 8px 14px;
+  }
+
+  .prerna-logo {
+    height: 40px;
+  }
+
+  .pragati-text {
+    font-size: 11px;
+  }
+
+  .header-title {
+    font-size: 15px;
+  }
+
+  .logo-group img {
+    height: 36px;
+    width: 36px;
+  }
+
+  .change-pass-btn {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+}
+
+/* ================= TABLET ================= */
+
+@media (max-width: 900px) {
+  .header {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .header-left {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .header-right-container {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .bottom-row {
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .nav-actions {
+    justify-content: center;
+  }
+}
+
+/* ================= MOBILE ================= */
+
+@media (max-width: 600px) {
+  .header {
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .header-left {
+    width: 100%;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .prerna-logo {
+    height: 38px;
+  }
+
+  .gov-text {
+    align-items: flex-start;
+  }
+
+  .pragati-text {
+    font-size: 11px;
+  }
+
+  .header-title {
+    font-size: 14px;
+    white-space: normal;
+  }
+
+  .header-right-container {
+    width: 100%;
+  }
+
+  .bottom-row {
+    width: 100%;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .logo-group img {
+    height: 34px;
+    width: 34px;
+  }
+
+  .nav-actions {
+    width: 100%;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .change-pass-btn {
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+}
+
+/* ================= SMALL MOBILE ================= */
+
+@media (max-width: 400px) {
+  .header {
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .header-left {
+    gap: 6px;
+  }
+
+  .prerna-logo {
+    height: 32px;
+  }
+
+  .pragati-text {
+    font-size: 10px;
+  }
+
+  .header-title {
+    font-size: 12px;
+  }
+
+  .logo-group img {
+    height: 30px;
+    width: 30px;
+  }
+
+  .nav-actions {
+    gap: 6px;
+  }
+
+  .change-pass-btn {
+    padding: 6px 9px;
+    font-size: 11px;
+  }
+
+  .modal {
+    padding: 14px;
+  }
+}
+
+/* ================= EXTRA SMALL DEVICES ================= */
+
+@media (max-width: 320px) {
+  .prerna-logo {
+    height: 28px;
+  }
+
+  .header-title {
+    font-size: 11px;
+  }
+
+  .modal-actions {
+    flex-direction: column;
+  }
+}
+
       `}</style>
     </header>
   );
