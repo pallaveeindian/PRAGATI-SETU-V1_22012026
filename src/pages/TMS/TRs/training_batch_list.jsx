@@ -2124,10 +2124,8 @@ export default function TrainingBatchList() {
                                   {role === "dtp" &&
                                     (String(b.status).toUpperCase() ===
                                       "DRAFT" ||
-                                      (String(b.status).toUpperCase() ===
-                                        "REJECTED" &&
-                                        String(b.batch_type).toUpperCase() ===
-                                          "SEPARATE")) && (
+                                      String(b.status).toUpperCase() ===
+                                        "REJECTED") && (
                                       <button
                                         className="btnView"
                                         onClick={() =>

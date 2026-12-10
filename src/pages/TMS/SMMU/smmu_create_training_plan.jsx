@@ -735,27 +735,329 @@ export default function SmmuCreateTrainingPlan() {
           line-height: 1.5;
         }
 
-        @media (max-width: 768px) {
-          .smmu-main-content {
-            padding: 14px;
-          }
+        
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
 
-          .form-grid {
-            grid-template-columns: 1fr;
-          }
+/* LARGE DESKTOP */
+@media (min-width: 1400px) {
+  .smmu-main-content {
+    padding: 35px 50px;
+  }
 
-          .form-card {
-            padding: 18px;
-          }
+  .form-card {
+    padding: 30px;
+  }
 
-          .page-title {
-            font-size: 22px;
-          }
+  .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
 
-          .cancel-btn {
-            margin: 12px 0 0;
-          }
-        }
+  .page-title {
+    font-size: 32px;
+  }
+
+  .form-label {
+    font-size: 15px;
+  }
+
+  .form-input,
+  .form-select {
+    padding: 14px 16px;
+    font-size: 15px;
+  }
+
+  .recurring-box {
+    padding: 24px;
+  }
+}
+
+/* LAPTOP */
+@media (max-width: 1200px) {
+  .smmu-main-content {
+    padding: 22px;
+  }
+
+  .form-card {
+    padding: 22px;
+  }
+
+  .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .page-title {
+    font-size: 26px;
+  }
+
+  .recurring-box {
+    padding: 18px;
+  }
+}
+
+/* TABLET / SMALL LAPTOP */
+@media (max-width: 1024px) {
+  .smmu-main-content {
+    padding: 18px;
+  }
+
+  .form-card {
+    padding: 20px;
+  }
+
+  .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .page-title {
+    font-size: 24px;
+  }
+
+  .form-label {
+    font-size: 13px;
+  }
+
+  .form-input,
+  .form-select {
+    padding: 11px 12px;
+    font-size: 13px;
+  }
+
+  .recurring-box {
+    margin-top: 20px;
+    padding: 16px;
+  }
+
+  .recurring-title {
+    font-size: 16px;
+  }
+}
+
+/* TABLET */
+@media (max-width: 900px) {
+  .smmu-main-content {
+    padding: 16px;
+  }
+
+  .page-header {
+    margin-bottom: 18px;
+  }
+
+  .form-card {
+    padding: 18px;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .full-width {
+    grid-column: 1;
+  }
+
+  .page-title {
+    font-size: 22px;
+  }
+
+  .form-label {
+    font-size: 13px;
+  }
+
+  .form-input,
+  .form-select {
+    width: 100%;
+    min-height: 42px;
+    box-sizing: border-box;
+  }
+
+  .recurring-box {
+    margin-top: 20px;
+    padding: 16px;
+  }
+
+  .recurring-title {
+    font-size: 16px;
+  }
+
+  .submit-btn {
+    padding: 11px 18px;
+  }
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .smmu-main-content {
+    padding: 12px;
+  }
+
+  .page-header {
+    margin-bottom: 14px;
+  }
+
+  .form-card {
+    padding: 14px;
+    border-radius: 10px;
+  }
+
+  .page-title {
+    font-size: 19px;
+    line-height: 1.4;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+    gap: 13px;
+  }
+
+  .full-width {
+    grid-column: 1;
+  }
+
+  .form-label {
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+
+  .form-input,
+  .form-select {
+    width: 100%;
+    padding: 11px;
+    min-height: 42px;
+    font-size: 13px;
+  }
+
+  .theme-box {
+    padding: 11px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  .recurring-box {
+    margin-top: 18px;
+    padding: 13px;
+    border-radius: 8px;
+  }
+
+  .recurring-title {
+    font-size: 15px;
+    margin-bottom: 13px;
+  }
+
+  .sequence-status {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .sequence-help {
+    font-size: 11px;
+  }
+
+  .message {
+    padding: 10px;
+    font-size: 12px;
+  }
+
+  .submit-btn {
+    display: block;
+    width: 100%;
+    margin: 10px 0 0;
+    padding: 12px;
+    font-size: 13px;
+  }
+
+  .cancel-btn {
+    margin: 10px 0 0;
+  }
+}
+
+/* SMALL MOBILE */
+@media (max-width: 400px) {
+  .smmu-main-content {
+    padding: 8px;
+  }
+
+  .page-header {
+    margin-bottom: 12px;
+  }
+
+  .form-card {
+    padding: 11px;
+    border-radius: 8px;
+  }
+
+  .page-title {
+    font-size: 17px;
+  }
+
+  .form-grid {
+    gap: 11px;
+  }
+
+  .form-label {
+    font-size: 11px;
+  }
+
+  .form-input,
+  .form-select {
+    padding: 10px;
+    min-height: 40px;
+    font-size: 12px;
+  }
+
+  .theme-box {
+    padding: 10px;
+    font-size: 12px;
+  }
+
+  .recurring-box {
+    padding: 11px;
+    margin-top: 14px;
+  }
+
+  .recurring-title {
+    font-size: 14px;
+  }
+
+  .submit-btn {
+    padding: 11px;
+    font-size: 12px;
+  }
+
+  .message {
+    padding: 9px;
+    font-size: 11px;
+  }
+}
+
+/* GENERAL RESPONSIVE FIXES */
+.smmu-page-wrapper,
+.content-area,
+.main-area,
+.smmu-main-content,
+.form-card,
+.form-grid,
+.form-group {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.form-input,
+.form-select {
+  max-width: 100%;
+}
+
+.theme-box,
+.message,
+.sequence-help,
+.sequence-status {
+  overflow-wrap: anywhere;
+}
+
       `}</style>
 
       <div className="app-shell smmu-page-wrapper">

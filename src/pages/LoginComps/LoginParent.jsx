@@ -14,6 +14,7 @@ import AdminLogin from "./AdminLogin";
 import EPSMSLogin from "./EPSMSLogin";
 import StateLogin from "./StateLogin";
 import CanteenLogin from "./CanteenLogin";
+import PmuBackground from "../../assets/PMU/PmuBackground.png";
 
 export default function LoginParent() {
   const { loading } = useContext(AuthContext);
@@ -24,6 +25,7 @@ export default function LoginParent() {
 
   // Determine theme and component based on the module
   let content;
+  let backgroundImage = null;
   let theme = "blue"; // default
 
   switch (module) {
@@ -49,7 +51,7 @@ export default function LoginParent() {
       break;
     case "pmuadmin":
       content = <AdminLogin />;
-      theme = "blue";
+      backgroundImage = PmuBackground;
       break;
     case "admin":
       content = <StateLogin />;
@@ -67,6 +69,14 @@ export default function LoginParent() {
 
   return (
     <div className={`login-page theme-${theme}`}>
+      {backgroundImage && (
+        <img
+          src={backgroundImage}
+          alt=""
+          aria-hidden="true"
+          className="login-background"
+        />
+      )}
       <LoadingModal open={loading} title="Logging in" />
 
       <div className="auth-shell">
@@ -90,6 +100,15 @@ export default function LoginParent() {
         background: #0f172a;
         transition: background 0.6s ease;
         padding: 15px;
+      }
+
+      .login-background {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: 0;
       }
 
       .auth-shell {
@@ -408,6 +427,19 @@ export default function LoginParent() {
       .theme-orange .log-in:hover { background: #f59e0b; transform: translateY(2px); }
       .theme-orange .form-input { border-radius: 10px 4px 10px 4px; }
       .theme-orange .form-input:focus { border-color: #f59e0b; }
+
+      /* --- BLUE THEME (PMU ADMIN) --- */
+      .theme-blue.login-page {
+        background: linear-gradient(135deg, #1e3a8a, #0f172a);
+      }
+      .theme-blue .login-form {
+        border-radius: 40px 10px 40px 10px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+        
+      }
+      .theme-blue .log-in { background: #2563eb; border-radius: 40px 10px 40px 10px; }
+      .theme-blue .log-in:hover { background: #1d4ed8; transform: translateY(-2px); }
+      .theme-blue .form-input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235, 0.2); }
       `}</style>
     </div>
   );

@@ -1,3 +1,4 @@
+// src\pages\TMS\layout\footer.jsx
 import React, { useEffect, useState } from "react";
 
 const messages = [
@@ -17,7 +18,7 @@ const Footer = () => {
   useEffect(() => {
     const timer = setInterval(() => {
       setIndex((prev) => (prev + 1) % messages.length);
-    }, 18000); // Change message after one animation completes
+    }, 18000);
 
     return () => clearInterval(timer);
   }, []);
@@ -31,34 +32,108 @@ const Footer = () => {
       </div>
 
       <style>{`
-        .footer{
+        /* Default - Desktop */
+        .footer {
+          width: 100%;
+          box-sizing: border-box;
           background-color: #496D9C;
           color: white;
           padding: 8px 0;
           font-size: 16px;
           margin: 0;
           line-height: 1.5;
+          overflow: hidden;
         }
 
-        .marquee{
-          width:100%;
-          overflow:hidden;
-          position:relative;
+        .marquee {
+          width: 100%;
+          overflow: hidden;
+          position: relative;
+          white-space: nowrap;
         }
 
-        .marquee-content{
-          display:inline-block;
-          white-space:nowrap;
-          font-weight:500;
-          animation:scrollText 18s linear;
+        .marquee-content {
+          display: inline-block;
+          white-space: nowrap;
+          font-weight: 500;
+          animation: scrollText 18s linear;
+          will-change: transform;
         }
 
-        @keyframes scrollText{
-          from{
-            transform:translateX(100vw);
+        @keyframes scrollText {
+          from {
+            transform: translateX(100vw);
           }
-          to{
-            transform:translateX(-100%);
+          to {
+            transform: translateX(-100%);
+          }
+        }
+
+        /* Large Desktop - 1400px and above */
+        @media (min-width: 1400px) {
+          .footer {
+            font-size: 17px;
+            padding: 10px 0;
+          }
+        }
+
+        /* Laptop - 1200px and below */
+        @media (max-width: 1200px) {
+          .footer {
+            font-size: 15px;
+            padding: 8px 0;
+          }
+        }
+
+        /* Small Laptop - 1024px and below */
+        @media (max-width: 1024px) {
+          .footer {
+            font-size: 14px;
+            padding: 8px 0;
+          }
+        }
+
+        /* Tablet - 900px and below */
+        @media (max-width: 900px) {
+          .footer {
+            font-size: 13px;
+            padding: 7px 0;
+          }
+        }
+
+        /* Mobile - 600px and below */
+        @media (max-width: 600px) {
+          .footer {
+            font-size: 12px;
+            padding: 7px 0;
+            line-height: 1.6;
+          }
+
+          .marquee-content {
+            font-weight: 500;
+          }
+        }
+
+        /* Small Mobile - 400px and below */
+        @media (max-width: 400px) {
+          .footer {
+            font-size: 11px;
+            padding: 6px 0;
+            line-height: 1.6;
+          }
+        }
+
+        /* Extra protection for very small screens */
+        @media (max-width: 320px) {
+          .footer {
+            font-size: 10px;
+          }
+        }
+
+        /* Accessibility */
+        @media (prefers-reduced-motion: reduce) {
+          .marquee-content {
+            animation-duration: 30s;
           }
         }
       `}</style>

@@ -805,40 +805,7 @@ export default function SmmuTargetAchievement() {
             display:none;
           }
 
-          @media (max-width: 768px){
-            .training-table{
-              display:none !important; 
-            }
-
-            .mobile-card-list{
-              display:block;
-            }
-
-            .mobile-card{
-              background:#f8fbff;
-              border:1px solid #a7c6ed;
-              border-radius:10px;
-              padding:14px;
-              margin-bottom:12px;
-              box-shadow:0 4px 10px rgba(0,0,0,0.05);
-              font-size:14px;
-              color:#2b4e72;
-            }
-
-            .mobile-card div{
-              margin-bottom:6px;
-            }
-
-            .btnPage{
-              padding:6px 8px;
-              font-size:12px;
-            }
-
-            .dashboard-title{
-              margin-left:10px;
-              font-size:18px; 
-            }
-          }
+         
           `}</style>
           </main>
           <Footer />
@@ -847,6 +814,329 @@ export default function SmmuTargetAchievement() {
       <style>{`.content-area {
   display: flex;
   flex: 1;
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+/* LARGE DESKTOP */
+@media (min-width: 1400px) {
+  .main-area main {
+    padding: 24px 30px !important;
+  }
+
+  .main-area main > div {
+    max-width: 1700px !important;
+    margin: 20px auto !important;
+  }
+
+  .training-table {
+    font-size: 15px;
+  }
+
+  .training-table th,
+  .training-table td {
+    padding: 14px 12px;
+  }
+}
+
+/* LAPTOP */
+@media (max-width: 1200px) {
+  .main-area main {
+    padding: 16px !important;
+  }
+
+  .main-area main > div {
+    margin: 15px auto !important;
+  }
+
+  .training-table {
+    font-size: 13px;
+  }
+
+  .training-table th,
+  .training-table td {
+    padding: 10px 8px;
+  }
+
+  .dashboard-title {
+    margin-left: 15px;
+  }
+}
+
+/* TABLET / SMALL LAPTOP */
+@media (max-width: 1024px) {
+  .main-area main {
+    padding: 14px !important;
+  }
+
+  .main-area main > div {
+    margin: 12px auto !important;
+  }
+
+  .main-area main form {
+    gap: 12px;
+  }
+
+  .main-area main form > div {
+    min-width: 160px;
+  }
+
+  .main-area main form select,
+  .main-area main form input {
+    width: 100% !important;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .main-area main form > div:last-child {
+    margin-left: 0 !important;
+  }
+
+  .training-table {
+    min-width: 950px;
+  }
+
+  .dashboard-title {
+    margin-left: 10px;
+    font-size: 22px;
+  }
+}
+
+/* TABLET */
+@media (max-width: 900px) {
+  .main-area main {
+    padding: 12px !important;
+  }
+
+  .main-area main > div {
+    margin: 10px auto !important;
+  }
+
+  .main-area main form {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: end;
+  }
+
+  .main-area main form > div {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .main-area main form select,
+  .main-area main form input {
+    width: 100% !important;
+    box-sizing: border-box;
+  }
+
+  .main-area main form > div:last-child {
+    grid-column: 1 / -1;
+    display: flex !important;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    margin-left: 0 !important;
+  }
+
+  .main-area main form > div:last-child button {
+    flex: 1;
+    min-height: 38px;
+  }
+
+  .training-table {
+    display: none !important;
+  }
+
+  .mobile-card-list {
+    display: block !important;
+  }
+
+  .mobile-card {
+    padding: 14px;
+  }
+
+  .dashboard-title {
+    margin-left: 0;
+    font-size: 20px;
+  }
+
+  .main-area main > div > div:nth-child(2) {
+    padding: 12px !important;
+  }
+
+  .main-area main > div > div:nth-child(2) > div:last-child {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .main-area main {
+    padding: 8px !important;
+    min-height: auto !important;
+  }
+
+  .main-area main > div {
+    margin: 8px auto !important;
+  }
+
+  .main-area main > div > div:first-child {
+    padding: 12px !important;
+    border-radius: 8px;
+  }
+
+  .main-area main form {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .main-area main form > div {
+    width: 100%;
+  }
+
+  .main-area main form label {
+    font-size: 12px !important;
+  }
+
+  .main-area main form select,
+  .main-area main form input {
+    width: 100% !important;
+    min-height: 38px;
+    font-size: 13px;
+  }
+
+  .main-area main form > div:last-child {
+    grid-column: auto;
+    flex-direction: column;
+    width: 100%;
+    gap: 8px !important;
+  }
+
+  .main-area main form > div:last-child button {
+    width: 100%;
+    flex: none;
+    padding: 10px;
+  }
+
+  .dashboard-title {
+    margin: 5px 0 !important;
+    font-size: 17px;
+    line-height: 1.4;
+  }
+
+  .main-area main > div > div:nth-child(2) {
+    padding: 10px !important;
+    border-radius: 8px;
+  }
+
+  .mobile-card {
+    padding: 12px;
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+
+  .mobile-card > div:last-child {
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .mobile-card > div:last-child > div {
+    flex: 1;
+    min-width: 65px;
+  }
+
+  .main-area main > div > div:nth-child(2) > div:last-child {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 12px;
+  }
+
+  .main-area main > div > div:nth-child(2) > div:last-child > div:last-child {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .btnPage {
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+}
+
+/* SMALL MOBILE */
+@media (max-width: 400px) {
+  .main-area main {
+    padding: 5px !important;
+  }
+
+  .main-area main > div {
+    margin: 5px auto !important;
+  }
+
+  .main-area main > div > div:first-child {
+    padding: 10px !important;
+  }
+
+  .main-area main form {
+    gap: 8px;
+  }
+
+  .main-area main form select,
+  .main-area main form input {
+    font-size: 12px;
+    padding: 7px !important;
+  }
+
+  .main-area main form > div:last-child button {
+    font-size: 12px;
+    padding: 9px;
+  }
+
+  .dashboard-title {
+    font-size: 15px;
+  }
+
+  .mobile-card {
+    padding: 10px;
+    font-size: 12px;
+  }
+
+  .mobile-card > div:first-child {
+    font-size: 13px !important;
+  }
+
+  .mobile-card > div:last-child {
+    font-size: 11px;
+  }
+
+  .btnPage {
+    padding: 6px 7px;
+    font-size: 11px;
+  }
+}
+
+/* GENERAL OVERFLOW FIX */
+.main-area,
+.main-area main,
+.main-area main > div {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.mobile-card-list {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.mobile-card {
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+
 }`}</style>
     </div>
   );
