@@ -1836,6 +1836,426 @@ PLAN COLUMN CARD
   padding: 10px;
   border-bottom: 1px solid #eee;
 }
+  /* =========================================
+   RESPONSIVE LAYOUT
+========================================= */
+
+/* Common responsive fixes */
+* {
+  box-sizing: border-box;
+}
+
+.content-area {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+
+.main-area {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+
+.main-area main {
+  width: 100%;
+  min-width: 0;
+}
+
+.layout-grid,
+.plan-card,
+.tms-assigned-card {
+  min-width: 0;
+}
+
+.plan-table-wrapper {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.plan-table {
+  width: 100%;
+  min-width: 650px;
+  border-collapse: collapse;
+}
+
+.tms-modal-overlay {
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.tms-modal {
+  width: 100%;
+  max-width: 1000px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.tms-modal > div:nth-child(2) {
+  overflow: auto;
+  min-width: 0;
+}
+
+.tms-modal table {
+  min-width: 750px;
+  border-collapse: collapse;
+}
+
+.tms-header-row {
+  flex-wrap: wrap;
+}
+
+.tms-header-actions {
+  flex-wrap: wrap;
+}
+
+.palette-input,
+.plan-search-input,
+select,
+textarea,
+input {
+  max-width: 100%;
+}
+
+/* LARGE DESKTOP */
+@media (min-width: 1400px) {
+  .layout-grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(380px, 0.8fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  .plan-card {
+    padding: 20px;
+  }
+
+  .tms-page-title {
+    font-size: 24px;
+  }
+
+  .plan-table {
+    font-size: 14px;
+  }
+
+  .plan-table th,
+  .plan-td {
+    padding: 12px 10px;
+  }
+
+  .tms-modal {
+    max-width: 1100px;
+  }
+}
+
+/* LAPTOP */
+@media (max-width: 1200px) {
+  .layout-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .plan-card {
+    padding: 12px;
+  }
+
+  .tms-page-title {
+    font-size: 21px;
+  }
+
+  .plan-table {
+    min-width: 600px;
+    font-size: 12px;
+  }
+
+  .plan-table th,
+  .plan-td {
+    padding: 8px 6px;
+  }
+
+  .tms-modal {
+    max-width: 95%;
+  }
+}
+
+/* TABLET / SMALL LAPTOP */
+@media (max-width: 1024px) {
+  .main-area main {
+    padding: 14px !important;
+  }
+
+  .layout-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+
+  .plan-card {
+    padding: 12px;
+  }
+
+  .tms-header-row {
+    align-items: flex-start;
+  }
+
+  .tms-page-title {
+    font-size: 20px;
+  }
+
+  .tms-header-actions {
+    gap: 6px;
+  }
+
+  .tms-header-actions button {
+    font-size: 13px;
+    padding: 7px 9px !important;
+  }
+
+  .plan-table-wrapper {
+    max-height: 600px;
+  }
+
+  .tms-modal {
+    max-width: 96%;
+  }
+}
+
+/* TABLET */
+@media (max-width: 900px) {
+  .layout-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .plan-card {
+    width: 100%;
+  }
+
+  .plan-table-wrapper {
+    max-height: 500px;
+  }
+
+  .tms-header-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px !important;
+  }
+
+  .tms-header-actions {
+    width: 100%;
+    margin-left: 0 !important;
+    justify-content: flex-start;
+  }
+
+  .tms-header-actions button {
+    flex: 1;
+  }
+
+  .tms-modal {
+    max-width: 98%;
+  }
+
+  .tms-modal-header {
+    align-items: center;
+  }
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .main-area main {
+    padding: 8px !important;
+  }
+
+  .main-area main > div {
+    margin: 8px auto !important;
+    padding: 8px !important;
+  }
+
+  .layout-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .plan-card {
+    padding: 10px;
+    border-radius: 8px;
+  }
+
+  .tms-header-row {
+    padding: 10px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tms-page-title {
+    font-size: 18px;
+    line-height: 1.4;
+  }
+
+  .tms-header-actions {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .tms-header-actions button {
+    width: 100%;
+    margin: 0;
+  }
+
+  .plan-search {
+    width: 100%;
+  }
+
+  .plan-search-input {
+    width: 100%;
+    min-width: 0;
+    font-size: 13px;
+  }
+
+  .plan-table-wrapper {
+    max-height: 420px;
+    overflow-x: auto;
+  }
+
+  .plan-table {
+    min-width: 600px;
+    font-size: 12px;
+  }
+
+  .plan-table th,
+  .plan-td {
+    padding: 8px 6px;
+    white-space: normal;
+  }
+
+  .tms-btn-group {
+    flex-direction: column;
+  }
+
+  .tms-btn-group button {
+    width: 100%;
+    flex: none !important;
+  }
+
+  .tms-modal-overlay {
+    padding: 8px;
+    align-items: center;
+  }
+
+  .tms-modal {
+    width: 100%;
+    max-width: 100%;
+    max-height: 94vh;
+    border-radius: 8px;
+  }
+
+  .tms-modal-header h5 {
+    font-size: 16px;
+  }
+
+  .tms-modal table {
+    min-width: 750px;
+    font-size: 12px;
+  }
+
+  .tms-modal table th,
+  .tms-modal table td {
+    padding: 7px 6px;
+    white-space: nowrap;
+  }
+
+  .tms-assigned-card {
+    width: 100%;
+  }
+
+  .tms-assigned-card > div {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .tms-assigned-card button {
+    font-size: 12px;
+  }
+
+  .tms-activity {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* SMALL MOBILE */
+@media (max-width: 400px) {
+  .main-area main {
+    padding: 5px !important;
+  }
+
+  .main-area main > div {
+    padding: 5px !important;
+  }
+
+  .tms-page-title {
+    font-size: 16px;
+  }
+
+  .plan-card {
+    padding: 8px;
+  }
+
+  .plan-muted,
+  .palette-muted,
+  .tms-muted-text {
+    font-size: 11px;
+  }
+
+  .plan-search-input {
+    font-size: 12px;
+    padding: 7px;
+  }
+
+  .plan-table {
+    min-width: 560px;
+    font-size: 11px;
+  }
+
+  .plan-table th,
+  .plan-td {
+    padding: 7px 5px;
+  }
+
+  .palette-input {
+    font-size: 13px;
+    padding: 8px;
+  }
+
+  .tms-header-actions button,
+  .tms-btn-group button {
+    font-size: 12px;
+    padding: 8px !important;
+  }
+
+  .tms-modal-overlay {
+    padding: 5px;
+  }
+
+  .tms-modal {
+    max-height: 96vh;
+  }
+
+  .tms-modal-header {
+    padding: 8px;
+  }
+
+  .tms-modal-header h5 {
+    font-size: 14px;
+  }
+
+  .tms-modal table {
+    min-width: 700px;
+    font-size: 11px;
+  }
+}
 `}</style>
     </div>
   );

@@ -684,8 +684,14 @@ export default function TmsLeftNav({ collapsed, onToggle }) {
 
   return (
     <>
-      <button className="tms-mobile-burger" onClick={() => setMobileOpen(true)}>
-        ☰
+      <button
+        type="button"
+        className="tms-mobile-burger"
+        onClick={() => setMobileOpen((prev) => !prev)}
+        aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
+        aria-expanded={mobileOpen}
+      >
+        {mobileOpen ? "☰" : "☰"}
       </button>
       <aside
         className={`tms-leftnav 
@@ -836,41 +842,92 @@ export default function TmsLeftNav({ collapsed, onToggle }) {
 
         {/* STYLES */}
         <style>{`
+       
+
+/* =========================================
+   GLOBAL SIDEBAR FIX
+========================================= */
+
+.tms-leftnav,
+.tms-leftnav * {
+  box-sizing: border-box;
+}
+
 .tms-leftnav {
   width: 220px;
+  min-width: 220px;
+  max-width: 220px;
+
+  height: 100vh;
+  height: 100dvh;
+
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+
   background: linear-gradient(
     180deg,
     #002073 0%,
     #0167b6 52%,
     #0093e1 100%
   );
+
   display: flex;
   flex-direction: column;
-  transition: width 0.25s ease;
+
+  flex-shrink: 0;
   overflow: hidden;
+
+  z-index: 1000;
+
+  transition:
+    width 0.25s ease,
+    min-width 0.25s ease,
+    max-width 0.25s ease;
 }
 
 .tms-leftnav.collapsed {
   width: 64px;
+  min-width: 64px;
+  max-width: 64px;
+}
+
+/* =========================================
+   USER SECTION
+========================================= */
+
+.user-wrapper {
+  position: relative;
+  width: 100%;
+  padding: 0 6px;
+  flex-shrink: 0;
+  box-sizing: border-box;
 }
 
 .user-btn {
   display: flex;
   align-items: center;
   gap: 8px;
+
   background: linear-gradient(135deg, #ff8c00, #ff5e00);
   color: white;
+
   border: none;
   border-radius: 20px;
+
   padding: 6px 10px;
+
   cursor: pointer;
-  font-size: 17px;
+  font-size: 12px;
   font-weight: 600;
+
   box-shadow: 0 2px 6px rgba(0,0,0,0.2);
-  width: 100%;          /* fit inside sidebar */
+
+  width: 100%;
   max-width: 100%;
+
   overflow: hidden;
-  margin: 6px 0;        /* remove side overflow */
+  margin: 6px 0;
 }
 
 .username-text {
@@ -878,63 +935,82 @@ export default function TmsLeftNav({ collapsed, onToggle }) {
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;  /* ... */
+  text-overflow: ellipsis;
 }
 
 .avatar {
   width: 26px;
   height: 26px;
+  min-width: 26px;
+
   border-radius: 50%;
+
   background: white;
   color: #ff5e00;
+
   display: flex;
   align-items: center;
   justify-content: center;
+
   font-weight: 700;
   flex-shrink: 0;
-}
-
-.user-wrapper {
-  position: relative;
-  width: 100%;
 }
 
 .user-popup {
   position: absolute;
   top: 110%;
-  left: 0;
-  right: 0;
+  left: 6px;
+  right: 6px;
+
   background: white;
   color: #002073;
+
   padding: 10px;
   border-radius: 8px;
+
   box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+
   z-index: 2000;
+  overflow-wrap: anywhere;
 }
 
-/* Logo */
+/* =========================================
+   LOGO
+========================================= */
+
+.logo-click {
+  flex-shrink: 0;
+}
+
 .tms-logo {
   height: 56px;
+  min-height: 56px;
+
   display: flex;
-  align-items: center; 
+  align-items: center;
   justify-content: center;
   gap: 10px;
+
   border-bottom: 1px solid #e5e7eb;
+
   cursor: pointer;
   font-weight: 700;
-  font-size: 14px; 
+  font-size: 14px;
+
   color: #061b46;
-  padding: 0 8px; 
+
+  padding: 0 8px;
+  flex-shrink: 0;
 }
 
 .tms-logo img {
-  height: 42px; 
+  height: 42px;
   width: auto;
+  max-width: 100%;
 }
 
 .logo-text {
-  transition: opacity 0.2s ease, transform 0.2s ease;
-  align-self: center;
+  transition: opacity 0.2s ease;
   line-height: 1.2;
 }
 
@@ -942,23 +1018,33 @@ export default function TmsLeftNav({ collapsed, onToggle }) {
   display: none;
 }
 
-/* Nav */
+/* =========================================
+   NAVIGATION
+========================================= */
+
 .tms-nav {
-  flex: 1;
-  padding: 12px 6px; 
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+
+  padding: 12px 6px;
+
   display: flex;
   flex-direction: column;
   gap: 4px;
+
   overflow-y: auto;
-  scrollbar-width: thin; 
+  overflow-x: hidden;
+
+  scrollbar-width: thin;
 }
 
-/* scrollbar */
 .tms-nav::-webkit-scrollbar {
-  width: 6px;
+  width: 5px;
 }
+
 .tms-nav::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: rgba(255,255,255,0.45);
   border-radius: 6px;
 }
 
@@ -966,95 +1052,140 @@ export default function TmsLeftNav({ collapsed, onToggle }) {
   display: flex;
   align-items: center;
   gap: 12px;
+
   padding: 10px 12px;
+
   border-radius: 8px;
   text-decoration: none;
+
   color: #ffffff;
   font-size: 14px;
-  transition: all 0.2s ease; 
+
+  transition: all 0.2s ease;
+
   white-space: nowrap;
-  cursor: pointer; 
-}
-
-.tms-nav-item .dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #061b46;
-  flex-shrink: 0;
-}
-
-/* Label animation */
-.nav-label {
-  display: flex; 
-  align-items: center;
-  width: 100%;
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.tms-leftnav.collapsed .nav-label {
-  opacity: 0;
-  width: 0;
-  overflow: hidden;
-  margin: 0;
-  padding: 0;
-  pointer-events: none;
-}
-
-.tms-nav-item:hover {
-  background: #e8f0f8; 
-  color: #002073;
-}
-
-.tms-nav-item.active {
-  background: #0093e1;
-  color: #ffffff;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.15); 
-}
-
-.tms-nav-item.active .dot {
-  background: #ffffff;
-}
-
-/* Toggle */
-.tms-toggle {
-  height: 40px;
-  width: 100%;             /* IMPORTANT */
-  border: none;
-  background: #002073;
-  border-top: 1px solid #e5e7eb;
-  border-radius: 0px;
   cursor: pointer;
-  font-size: 14px;
-  color: #fff;
-  transition: background 0.2s ease;
-  display: flex;           /* center alignment */
-  align-items: center;
-  justify-content: center;
+
+  flex-shrink: 0;
+  min-width: 0;
 }
 
-.tms-toggle:hover {
-  background: #0a2a6b; 
+.nav-label {
+  display: flex;
+  align-items: center;
+
+  width: 100%;
+  min-width: 0;
+
+  transition: opacity 0.2s ease;
 }
 
 .nav-icon {
   display: flex;
   align-items: center;
   justify-content: center;
+
   min-width: 20px;
-  color:  #ffffff;
-  transition: color 0.2s ease;
+
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.tms-nav-item:hover {
+  background: #e8f0f8;
+  color: #002073;
 }
 
 .tms-nav-item:hover .nav-icon {
   color: #002073;
 }
 
+.tms-nav-item.active {
+  background: #0093e1;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+
 .tms-nav-item.active .nav-icon {
   color: #ffffff;
 }
 
-/* Center icon when collapsed */
+/* =========================================
+   SUBMENU
+========================================= */
+
+.tms-submenu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  margin-left: 32px;
+  margin-top: 3px;
+  margin-bottom: 4px;
+
+  min-width: 0;
+}
+
+.tms-submenu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  padding: 7px 10px;
+
+  font-size: 13px;
+
+  border-radius: 6px;
+  text-decoration: none;
+
+  color: #ffffff;
+
+  transition: all 0.2s ease;
+
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.tms-submenu-item span:last-child {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.tms-submenu-item:hover {
+  background: #f1f5f9;
+  color: #002073;
+}
+
+.tms-submenu-item.active {
+  background: #0093e1;
+  color: white;
+}
+
+.tms-submenu-item .dot {
+  width: 5px;
+  height: 5px;
+
+  background: currentColor;
+  border-radius: 50%;
+
+  flex-shrink: 0;
+}
+
+/* =========================================
+   COLLAPSED SIDEBAR
+========================================= */
+
+.tms-leftnav.collapsed .nav-label {
+  opacity: 0;
+  width: 0;
+
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+
+  pointer-events: none;
+}
+
 .tms-leftnav.collapsed .tms-nav-item {
   justify-content: center;
   padding: 10px 0;
@@ -1065,55 +1196,377 @@ export default function TmsLeftNav({ collapsed, onToggle }) {
   margin: 0 auto;
 }
 
-.tms-leftnav.collapsed .tms-logo {
-  justify-content: center;
-  padding: 0;
+.tms-leftnav.collapsed .username-text {
+  display: none;
 }
 
-.tms-leftnav.collapsed .tms-logo img {
-  margin: 0 auto;
-  display: block;
-}
+/* =========================================
+   SIDEBAR TOGGLE
+========================================= */
 
-/* SUBMENU */
-.tms-submenu {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-left: 32px; 
-  margin-top: 2px;
+.tms-toggle {
+  width: 100%;
+  height: 40px;
+  min-height: 40px;
 
-}
+  flex-shrink: 0;
+  margin-top: auto;
 
-.tms-submenu-item {
+  border: none;
+  border-top: 1px solid rgba(255,255,255,0.12);
+
+  background: #002073;
+  color: #ffffff;
+
+  font-size: 16px;
+  cursor: pointer;
+
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  font-size: 13px;
-  border-radius: 6px;
-  text-decoration: none;
-  color: #ffffff;
-  transition: all 0.2s ease; 
+  justify-content: center;
 }
 
-.tms-submenu-item:hover {
-  background: #f1f5f9; 
-color: #002073;
-  
+.tms-toggle:hover {
+  background: #0a2a6b;
 }
 
-.tms-submenu-item.active {
-  background:  #0093e1;
+/* =========================================
+   MOBILE HAMBURGER
+========================================= */
+
+.tms-mobile-burger {
+  display: none;
+
+  position: fixed;
+  top: 12px;
+  left: 12px;
+
+  z-index: 1202;
+
+  background: #061b46;
   color: white;
+
+  border: none;
+  border-radius: 7px;
+
+  padding: 9px 12px;
+
+  font-size: 20px;
+  cursor: pointer;
+
+  box-shadow: 0 3px 10px rgba(0,0,0,0.2);
 }
 
-.tms-submenu-item .dot {
-  width: 5px;
-  height: 5px;
-  background: currentColor;
-  border-radius: 50%;
+/* =========================================
+   MOBILE OVERLAY
+========================================= */
+
+.tms-mobile-overlay {
+  position: fixed;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+
+  background: rgba(0,0,0,0.48);
+
+  z-index: 1200;
 }
+
+/* =========================================
+   1400px AND ABOVE
+========================================= */
+
+@media (min-width: 1400px) {
+
+  .tms-leftnav {
+    width: 240px;
+    min-width: 240px;
+    max-width: 240px;
+  }
+
+  .tms-leftnav.collapsed {
+    width: 68px;
+    min-width: 68px;
+    max-width: 68px;
+  }
+
+  .tms-nav {
+    padding: 15px 8px;
+  }
+
+  .tms-nav-item {
+    font-size: 14px;
+    padding: 12px 13px;
+  }
+
+  .tms-submenu-item {
+    font-size: 13px;
+  }
+}
+
+/* =========================================
+   1200px
+========================================= */
+
+@media (max-width: 1200px) {
+
+  .tms-leftnav {
+    width: 210px;
+    min-width: 210px;
+    max-width: 210px;
+  }
+
+  .tms-leftnav.collapsed {
+    width: 64px;
+    min-width: 64px;
+    max-width: 64px;
+  }
+
+  .tms-nav-item {
+    font-size: 13px;
+    gap: 9px;
+    padding: 10px 9px;
+  }
+
+  .tms-submenu {
+    margin-left: 25px;
+  }
+}
+
+/* =========================================
+   1024px
+========================================= */
+
+@media (max-width: 1024px) {
+
+  .tms-leftnav {
+    width: 195px;
+    min-width: 195px;
+    max-width: 195px;
+  }
+
+  .tms-leftnav.collapsed {
+    width: 60px;
+    min-width: 60px;
+    max-width: 60px;
+  }
+
+  .tms-nav {
+    padding: 10px 5px;
+  }
+
+  .tms-nav-item {
+    font-size: 12px;
+    padding: 9px 8px;
+    gap: 8px;
+  }
+
+  .tms-submenu {
+    margin-left: 20px;
+  }
+
+  .tms-submenu-item {
+    font-size: 12px;
+    padding: 7px;
+  }
+}
+
+/* =========================================
+   900px - TABLET AND SMALL DEVICES
+   SIDEBAR BECOMES OFF-CANVAS
+========================================= */
+
+@media (max-width: 900px) {
+
+  .tms-mobile-burger {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .tms-leftnav,
+  .tms-leftnav.collapsed {
+
+    position: fixed !important;
+
+    top: 0;
+    left: 0;
+
+    width: 260px !important;
+    min-width: 260px !important;
+    max-width: 85vw !important;
+
+    height: 100vh;
+    height: 100dvh;
+
+    transform: translateX(-105%);
+
+    transition: transform 0.3s ease;
+
+    z-index: 1201;
+
+    overflow: hidden;
+
+    box-shadow: 4px 0 20px rgba(0,0,0,0.2);
+
+    align-self: auto;
+  }
+
+  .tms-leftnav.mobile-open {
+    transform: translateX(0);
+  }
+
+  /* Show all labels inside mobile drawer */
+
+  .tms-leftnav.collapsed .nav-label {
+    opacity: 1;
+    width: 100%;
+    overflow: visible;
+    pointer-events: auto;
+  }
+
+  .tms-leftnav.collapsed .tms-nav-item {
+    justify-content: flex-start;
+    padding: 10px 12px;
+    gap: 12px;
+  }
+
+  .tms-leftnav.collapsed .nav-icon {
+    margin: 0;
+  }
+
+  .tms-leftnav.collapsed .username-text {
+    display: flex;
+  }
+
+  .tms-leftnav.collapsed .user-btn {
+    justify-content: flex-start;
+  }
+
+  .tms-nav {
+    padding: 12px 7px;
+  }
+
+  .tms-nav-item {
+    font-size: 14px;
+    padding: 10px 12px;
+  }
+
+  .tms-submenu {
+    margin-left: 25px;
+  }
+
+  .tms-submenu-item {
+    font-size: 13px;
+    padding: 8px 9px;
+  }
+
+  .tms-toggle {
+    display: none;
+  }
+}
+
+/* =========================================
+   600px - MOBILE
+========================================= */
+
+@media (max-width: 600px) {
+
+  .tms-leftnav,
+  .tms-leftnav.collapsed {
+    width: 250px !important;
+    min-width: 250px !important;
+    max-width: 85vw !important;
+  }
+
+  .tms-mobile-burger {
+    top: 10px;
+    left: 10px;
+    padding: 8px 11px;
+    font-size: 19px;
+  }
+
+  .user-wrapper {
+    padding: 0 8px;
+  }
+
+  .user-btn {
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+
+  .tms-nav {
+    padding: 10px 7px;
+  }
+
+  .tms-nav-item {
+    font-size: 13px;
+    padding: 10px;
+  }
+
+  .tms-submenu {
+    margin-left: 22px;
+  }
+
+  .tms-submenu-item {
+    font-size: 12px;
+  }
+}
+
+/* =========================================
+   400px - SMALL MOBILE
+========================================= */
+
+@media (max-width: 400px) {
+
+  .tms-leftnav,
+  .tms-leftnav.collapsed {
+    width: 230px !important;
+    min-width: 230px !important;
+    max-width: 85vw !important;
+  }
+
+  .tms-mobile-burger {
+    top: 8px;
+    left: 8px;
+    padding: 7px 9px;
+    font-size: 17px;
+  }
+
+  .user-btn {
+    font-size: 11px;
+    gap: 7px;
+  }
+
+  .avatar {
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+  }
+
+  .tms-nav {
+    padding: 8px 5px;
+  }
+
+  .tms-nav-item {
+    font-size: 12px;
+    gap: 9px;
+    padding: 9px 10px;
+  }
+
+  .tms-submenu {
+    margin-left: 18px;
+  }
+
+  .tms-submenu-item {
+    font-size: 11px;
+    padding: 7px;
+  }
+}
+
+
 `}</style>
       </aside>
       {mobileOpen && (
@@ -1122,354 +1575,6 @@ color: #002073;
           onClick={() => setMobileOpen(false)}
         />
       )}
-      {/* STYLES */}
-      <style>{`
-          .tms-leftnav {
-            width: 220px;
-            height: 100vh; 
-            position: sticky; 
-            top: 0; 
-            align-self: flex-start; 
-            background: linear-gradient(
-              180deg,
-              #002073 0%,
-              #0167b6 52%,
-              #0093e1 100%
-            );
-            display: flex;
-            flex-direction: column;
-            transition: width 0.25s ease;
-            z-index: 1000;
-          }
-
-          .tms-leftnav.collapsed {
-            width: 64px;
-          }
-
-          .user-btn {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            background: linear-gradient(135deg, #ff8c00, #ff5e00);
-            color: white;
-            border: none;
-            border-radius: 20px;
-            padding: 6px 10px;
-            cursor: pointer;
-            font-size: 12px;
-            font-weight: 600;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
-            width: 100%;
-            max-width: 100%;
-            overflow: hidden;
-            margin: 6px 0;
-          }
-
-          .username-text {
-            flex: 1;
-            min-width: 0;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-          }
-
-          .avatar {
-            width: 26px;
-            height: 26px;
-            border-radius: 50%;
-            background: white;
-            color: #ff5e00;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 700;
-            flex-shrink: 0;
-          }
-
-          .user-wrapper {
-            position: relative;
-            width: 100%;
-            padding: 0 6px;
-            flex-shrink: 0; /* Prevents user section from shrinking */
-          }
-
-          .user-popup {
-            position: absolute;
-            top: 110%;
-            left: 0;
-            right: 0;
-            background: white;
-            color: #002073;
-            padding: 10px;
-            border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-            z-index: 2000;
-          }
-
-          /* Logo */
-          .tms-logo {
-            height: 56px;
-            display: flex;
-            align-items: center; 
-            justify-content: center;
-            gap: 10px;
-            border-bottom: 1px solid #e5e7eb;
-            cursor: pointer;
-            font-weight: 700;
-            font-size: 14px; 
-            color: #061b46;
-            padding: 0 8px; 
-            flex-shrink: 0; /* Prevents logo from shrinking */
-          }
-
-          .tms-logo img {
-            height: 42px; 
-            width: auto;
-          }
-
-          .logo-text {
-            transition: opacity 0.2s ease, transform 0.2s ease;
-            align-self: center;
-            line-height: 1.2;
-          }
-
-          .tms-leftnav.collapsed .logo-text {
-            display: none;
-          }
-
-          /* Nav */
-          .tms-nav {
-            flex: 1 1 auto; /* CRITICAL: Allows nav to fill space and scroll internally */
-            padding: 12px 6px; 
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-            overflow-y: auto; /* Forces scrollbar within this container only */
-            scrollbar-width: thin; 
-          }
-
-          /* scrollbar */
-          .tms-nav::-webkit-scrollbar {
-            width: 6px;
-          }
-          .tms-nav::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 6px;
-          }
-
-          .tms-nav-item {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 10px 12px;
-            border-radius: 8px;
-            text-decoration: none;
-            color: #ffffff;
-            font-size: 14px;
-            transition: all 0.2s ease; 
-            white-space: nowrap;
-            cursor: pointer; 
-            flex-shrink: 0;
-          }
-
-          .tms-nav-item .dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: #061b46;
-            flex-shrink: 0;
-          }
-
-          /* Label animation */
-          .nav-label {
-            display: flex; 
-            align-items: center;
-            width: 100%;
-            transition: opacity 0.2s ease, transform 0.2s ease;
-          }
-
-          .tms-leftnav.collapsed .nav-label {
-            opacity: 0;
-            width: 0;
-            overflow: hidden;
-            margin: 0;
-            padding: 0;
-            pointer-events: none;
-          }
-
-          .tms-nav-item:hover {
-            background: #e8f0f8; 
-            color: #002073;
-          }
-
-          .tms-nav-item.active {
-            background: #0093e1;
-            color: #ffffff;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.15); 
-          }
-
-          .tms-nav-item.active .dot {
-            background: #ffffff;
-          }
-
-          /* Toggle */
-          .tms-toggle {
-            width: 100%;
-            height: 40px;
-            flex-shrink: 0; /* CRITICAL: Prevents the button from being squished */
-            margin-top: auto; /* Pushes button strictly to the bottom */
-            border: none;
-            border-top: 1px solid rgba(255, 255, 255, 0.12);
-            background: #002073;
-            color: #fff;
-            font-size: 14px;
-            font-weight: 500;
-            cursor: pointer;
-            z-index: 10;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            transition: background-color 0.25s ease, transform 0.15s ease;
-          }
-
-          .tms-toggle:hover {
-            background: #0a2a6b;
-          }
-
-          .tms-toggle:active {
-            transform: scale(0.98);
-          }
-
-          .tms-toggle:focus-visible {
-            outline: 2px solid #60a5fa;
-            outline-offset: -2px;
-          }
-
-          .nav-icon {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 20px;
-            color:  #ffffff;
-            transition: color 0.2s ease;
-          }
-
-          .tms-nav-item:hover .nav-icon {
-            color: #002073;
-          }
-
-          .tms-nav-item.active .nav-icon {
-            color: #ffffff;
-          }
-
-          /* Center icon when collapsed */
-          .tms-leftnav.collapsed .tms-nav-item {
-            justify-content: center;
-            padding: 10px 0;
-            gap: 0;
-          }
-
-          .tms-leftnav.collapsed .nav-icon {
-            margin: 0 auto;
-          }
-
-          .tms-leftnav.collapsed .tms-logo {
-            justify-content: center;
-            padding: 0;
-          }
-
-          .tms-leftnav.collapsed .tms-logo img {
-            margin: 0 auto;
-            display: block;
-          }
-
-          /* SUBMENU */
-          .tms-submenu {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-            margin-left: 32px; 
-            margin-top: 2px;
-          }
-
-          .tms-submenu-item {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 6px 10px;
-            font-size: 13px;
-            border-radius: 6px;
-            text-decoration: none;
-            color: #ffffff;
-            transition: all 0.2s ease; 
-            flex-shrink: 0;
-          }
-
-          .tms-submenu-item:hover {
-            background: #f1f5f9; 
-            color: #002073;
-          }
-
-          .tms-submenu-item.active {
-            background:  #0093e1;
-            color: white;
-          }
-
-          .tms-submenu-item .dot {
-            width: 5px;
-            height: 5px;
-            background: currentColor;
-            border-radius: 50%;
-          }
-
-          /* MOBILE BURGER */
-          .tms-mobile-burger {
-            display: none;
-            position: fixed;
-            top: 10px;
-            left: 10px;
-            z-index: 1200;
-            background: #061b46;
-            color: white;
-            border: none;
-            padding: 8px 10px;
-            font-size: 18px;
-            border-radius: 6px;
-            cursor: pointer;
-          }
-
-          /* MOBILE OVERLAY */
-          .tms-mobile-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(0,0,0,0.4); 
-            z-index: 1100;
-          }
-
-          /* MOBILE RESPONSIVE */
-          @media (max-width: 768px) {
-            .tms-mobile-burger {
-              display: block;
-            }
-
-            .tms-leftnav {
-              position: fixed;
-              top: 0;
-              left: -240px;
-              width: 240px;
-              height: 100dvh;
-              background: linear-gradient(180deg, #002073 0%, #0167b6 52%, #0093e1 100%);
-              z-index: 1201;
-              transition: left 0.3s ease;
-              box-shadow: 2px 0 12px rgba(0,0,0,0.2); 
-            }
-
-            .tms-leftnav.mobile-open {
-              left: 0;
-            }
-          }
-        `}</style>
     </>
   );
 }

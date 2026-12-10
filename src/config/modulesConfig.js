@@ -51,7 +51,7 @@ export const MODULES_CONFIG = [
     bg: ldmsBG,
     path: "/module-login?module=ldms",
     level: "All",
-    maintenanceUntil: null, // "permanent" means ALWAYS INACTIVE
+    maintenanceUntil: null,
   },
   {
     id: "mou",

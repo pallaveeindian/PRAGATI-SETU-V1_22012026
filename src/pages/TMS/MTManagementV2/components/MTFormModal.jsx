@@ -66,6 +66,7 @@ export default function MTFormModal({
   const [formData, setFormData] = useState({ ...INITIAL_FORM_STATE });
   const [originalData, setOriginalData] = useState(null); // <-- SURGICAL ADDITION
   const [fetchingDetail, setFetchingDetail] = useState(false);
+  const [isBRP, setIsBRP] = useState(false);
 
   // 2. Lookup States
   const [themes, setThemes] = useState([]);
@@ -205,6 +206,10 @@ export default function MTFormModal({
       setFormData((p) => ({ ...p, [name]: checked }));
     } else {
       setFormData((p) => ({ ...p, [name]: value }));
+    }
+
+    if (name === "designation") {
+      setIsBRP(value === "BRP");
     }
   };
 
@@ -576,6 +581,7 @@ export default function MTFormModal({
                       {isCurrentDMMU && <option value="DRP">DRP</option>}
                       {!isCurrentBMMU && !isCurrentDMMU && (
                         <>
+                          <option value="Gender CRP">Gender CRP</option>
                           <option value="BRP">BRP</option>
                           <option value="DRP">DRP</option>
                           <option value="SRP">SRP</option>
@@ -628,12 +634,16 @@ export default function MTFormModal({
                     </select>
                   </div>
                   <div className="nic-form-group">
-                    <label className="nic-label">Empanel Block</label>
+                    <label className="nic-label">
+                      Empanel Block{" "}
+                      {isBRP && <span className="nic-required">*</span>}
+                    </label>
                     <select
                       name="empanel_block"
                       className="nic-select"
                       value={formData.empanel_block}
                       onChange={handleChange}
+                      required={isBRP}
                       disabled={
                         !formData.empanel_district ||
                         isCurrentBMMU ||

@@ -183,7 +183,7 @@ export default function TrainingRequestList() {
       const isBatching = String(r.status).toUpperCase() === "BATCHING";
 
       // Roles 1, 2, 3 → Only NON-backlog requests
-      if ([1, 2, 3].includes(Number(user?.role_id))) {
+      if ([9].includes(Number(user?.role_id))) {
         return isNonState && r.is_old === false && isBatching;
       }
 
@@ -585,8 +585,8 @@ export default function TrainingRequestList() {
                   }}
                 >
                   {/* SURGICAL ADDITION: Backlog Action Buttons */}
-                  {/* {isSelectionValidForBacklog &&
-                    [1, 2, 3].includes(Number(user?.role_id)) && (
+                  {isSelectionValidForBacklog &&
+                    [9].includes(Number(user?.role_id)) && (
                       <button
                         className="Backlogbtn"
                         style={{ background: "#f59e0b" }}
@@ -594,7 +594,7 @@ export default function TrainingRequestList() {
                       >
                         Mark for Backlog Batches
                       </button>
-                    )} */}
+                    )}
 
                   {/* {isSelectionValidForBacklog &&
                     Number(user?.role_id) === 13 && (

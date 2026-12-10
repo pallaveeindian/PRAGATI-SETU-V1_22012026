@@ -40,6 +40,9 @@ const TmsPortal = () => {
   const [selectedPlan, setSelectedPlan] = useState("");
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [uptoDate, setUptoDate] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
 
   useEffect(() => {
     const fetchDropdownData = async () => {
@@ -108,16 +111,31 @@ const TmsPortal = () => {
   }, [selectedTheme]);
 
   useEffect(() => {
+    let isCurrentRequest = true;
+
     const fetchPortalSummary = async () => {
       try {
         setLoading(true);
         setError(null);
         setReportData(null);
         setDistrictSummaries([]);
+        setKpiData({
+          batch_counts: {},
+          participant_counts: {},
+        });
 
         const queryParams = { financial_year: selectedYear };
         if (selectedTheme) queryParams.theme = selectedTheme;
         if (selectedPlan) queryParams.training_plan = selectedPlan;
+        if (uptoDate) {
+          queryParams.exact_date = uptoDate;
+        }
+        if (fromDate) {
+          queryParams.from_date = fromDate;
+        }
+        if (toDate) {
+          queryParams.to_date = toDate;
+        }
 
         const resp = await api.get("/tms/reports/portal-summary/", {
           params: queryParams,
@@ -125,6 +143,8 @@ const TmsPortal = () => {
             "X-App-Client": "TMS_WEB",
           },
         });
+        if (!isCurrentRequest) return;
+
         const data = resp.data;
         setReportData(data);
 
@@ -136,6 +156,8 @@ const TmsPortal = () => {
           setDistrictSummaries(data.district_summaries);
         }
       } catch (err) {
+        if (!isCurrentRequest) return;
+
         console.error("Error fetching portal summary:", err);
         setReportData(null);
         setDistrictSummaries([]);
@@ -149,12 +171,15 @@ const TmsPortal = () => {
               : "Failed to fetch dashboard summary"),
         );
       } finally {
-        setLoading(false);
+        if (isCurrentRequest) setLoading(false);
       }
     };
 
     fetchPortalSummary();
-  }, [selectedYear, selectedTheme, selectedPlan]);
+    return () => {
+      isCurrentRequest = false;
+    };
+  }, [selectedYear, selectedTheme, selectedPlan, uptoDate, fromDate, toDate]);
 
   // Search Logic
   const filteredDistricts = districtSummaries.filter((dist) => {
@@ -228,6 +253,115 @@ const TmsPortal = () => {
                   minWidth: 0,
                 }}
               >
+                <div
+                  style={{ display: "flex", alignItems: "center", gap: "8px" }}
+                >
+                  <label
+                    htmlFor="upto-date"
+                    style={{
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      color: "#4a5568",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    UPTO DATE:
+                  </label>
+                  <input
+                    id="upto-date"
+                    type="date"
+                    value={uptoDate}
+                    onChange={(e) => {
+                      setUptoDate(e.target.value);
+
+                      if (e.target.value) {
+                        setFromDate("");
+                        setToDate("");
+                      }
+                    }}
+                    style={{
+                      padding: "7px 10px",
+                      borderRadius: "5px",
+                      border: "1px solid #cbd5e1",
+                      backgroundColor: "#f8fafc",
+                      outline: "none",
+                      fontSize: "14px",
+                      cursor: "pointer",
+                    }}
+                  />
+                </div>
+
+                {/* FROM DATE */}
+                <div
+                  style={{ display: "flex", alignItems: "center", gap: "8px" }}
+                >
+                  <label
+                    htmlFor="from-date"
+                    style={{
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      color: "#4a5568",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    FROM:
+                  </label>
+                  <input
+                    id="from-date"
+                    type="date"
+                    value={fromDate}
+                    max={toDate || undefined}
+                    onChange={(e) => {
+                      setFromDate(e.target.value);
+                      if (e.target.value) setUptoDate("");
+                    }}
+                    style={{
+                      padding: "7px 10px",
+                      borderRadius: "5px",
+                      border: "1px solid #cbd5e1",
+                      backgroundColor: "#f8fafc",
+                      outline: "none",
+                      fontSize: "14px",
+                      cursor: "pointer",
+                    }}
+                  />
+                </div>
+
+                {/* TO DATE */}
+                <div
+                  style={{ display: "flex", alignItems: "center", gap: "8px" }}
+                >
+                  <label
+                    htmlFor="to-date"
+                    style={{
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      color: "#4a5568",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    TO:
+                  </label>
+                  <input
+                    id="to-date"
+                    type="date"
+                    value={toDate}
+                    min={fromDate || undefined}
+                    onChange={(e) => {
+                      setToDate(e.target.value);
+                      if (e.target.value) setUptoDate("");
+                    }}
+                    style={{
+                      padding: "7px 10px",
+                      borderRadius: "5px",
+                      border: "1px solid #cbd5e1",
+                      backgroundColor: "#f8fafc",
+                      outline: "none",
+                      fontSize: "14px",
+                      cursor: "pointer",
+                    }}
+                  />
+                </div>
                 {availableYears.length > 0 && (
                   <select
                     value={selectedYear}
