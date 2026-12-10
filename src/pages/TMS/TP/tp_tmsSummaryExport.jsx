@@ -602,6 +602,7 @@ const addExecutiveSummarySheet = (
     { key: "9a_participants_trained", label: "Participants trained" },
     { key: "9b_participants_dropout", label: "Participants dropped out" },
     { key: "10_total_target", label: "Total target" },
+    { key: "11_participants_onboarded", label: "Participants onboarded" },
     {
       key: "12_participants_enrolled_in_batches",
       label: "Participants enrolled in batches",
@@ -919,6 +920,7 @@ const addDistrictComparisonSheet = (workbook, themeReport, planReports) => {
     "Participants Trained",
     "Dropouts",
     "Total Target",
+    "Participants Onboarded",
     "Participants Enrolled",
     "Remaining for Enrollment",
     "Achievement %",
@@ -971,6 +973,7 @@ const addDistrictComparisonSheet = (workbook, themeReport, planReports) => {
     "9a_participants_trained",
     "9b_participants_dropout",
     "10_total_target",
+    "11_participants_onboarded",
     "12_participants_enrolled_in_batches",
     "13_remaining_participants_for_enrollment",
     "14_achievement_percentage",
