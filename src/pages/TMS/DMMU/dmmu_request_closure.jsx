@@ -198,7 +198,7 @@ export default function DmmuBatchClosureReview() {
      DERIVED DATA EXTRACTIONS
   ═══════════════════════════════════════════════════════════ */
   // ⚠️ SURGICAL FIXES: Extracted using native base references instead of request__
-  const trainingType = batch?.participant_type; // 'BENEFICIARY' | 'TRAINER'
+  const trainingType = batch?.participant_type; // 'BENEFICIARY' | 'TRAINER' | 'STAFF'
   const tp = batch?.training_plan || {};
   const centre = batch?.centre || {};
   const batchCosting = batch?.batch_costing || {};
@@ -453,19 +453,12 @@ export default function DmmuBatchClosureReview() {
         />
 
         <div className="main-area">
-          <main style={{ padding: 18 }}>
+          <main className="dmmu-closure-page" style={{ padding: 18 }}>
             <div style={{ maxWidth: 1100, margin: "0 auto" }}>
               {/* Header */}
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  marginBottom: 20,
-                  gap: 8,
-                }}
-              >
+              <div className="closure-page-header">
                 <h2 style={{ margin: 0 }}>DMMU Review — Batch #{batchId}</h2>
-                <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
+                <div className="closure-header-actions">
                   <button
                     className="btn btn-outline"
                     onClick={() => fetchBatch(false)}
@@ -604,7 +597,7 @@ export default function DmmuBatchClosureReview() {
                     <h5 style={{ margin: "0 0 10px 0", color: "#334155" }}>
                       Training Halls / Rooms
                     </h5>
-                    <table className="table" style={{ maxWidth: 400 }}>
+                    <table className="table responsive-table room-table">
                       <thead style={{ background: "#f8fafc" }}>
                         <tr>
                           <th style={{ padding: "6px 10px" }}>Room Name</th>
@@ -614,10 +607,16 @@ export default function DmmuBatchClosureReview() {
                       <tbody>
                         {centre.rooms.map((r) => (
                           <tr key={r.id}>
-                            <td style={{ padding: "6px 10px" }}>
+                            <td
+                              data-label="Room Name"
+                              style={{ padding: "6px 10px" }}
+                            >
                               {r.room_name}
                             </td>
-                            <td style={{ padding: "6px 10px" }}>
+                            <td
+                              data-label="Capacity"
+                              style={{ padding: "6px 10px" }}
+                            >
                               {r.room_capacity}
                             </td>
                           </tr>
@@ -698,17 +697,11 @@ export default function DmmuBatchClosureReview() {
               </div>
 
               {/* ════════ MASTER TRAINERS & SCHEDULES ════════ */}
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(400px, 1fr))",
-                  gap: 20,
-                }}
-              >
+              <div className="closure-two-column-grid">
                 <div className="cl-card">
                   <div className="cl-card-title">🧑‍🏫 Master Trainers</div>
                   {batch?.master_trainer_participations?.length > 0 ? (
-                    <table className="table">
+                    <table className="table responsive-table">
                       <thead>
                         <tr>
                           <th>Name</th>
@@ -719,11 +712,15 @@ export default function DmmuBatchClosureReview() {
                       <tbody>
                         {batch.master_trainer_participations.map((mtp) => (
                           <tr key={mtp.id}>
-                            <td style={{ fontWeight: 500 }}>
+                            <td data-label="Name" style={{ fontWeight: 500 }}>
                               {mtp.master_trainer?.full_name || "-"}
                             </td>
-                            <td>{mtp.master_trainer?.designation || "-"}</td>
-                            <td>{mtp.master_trainer?.mobile_no || "-"}</td>
+                            <td data-label="Designation">
+                              {mtp.master_trainer?.designation || "-"}
+                            </td>
+                            <td data-label="Mobile">
+                              {mtp.master_trainer?.mobile_no || "-"}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -738,7 +735,7 @@ export default function DmmuBatchClosureReview() {
                 <div className="cl-card">
                   <div className="cl-card-title">📅 Batch Schedules</div>
                   {batch?.schedules?.length > 0 ? (
-                    <table className="table">
+                    <table className="table responsive-table">
                       <thead>
                         <tr>
                           <th>Date</th>
@@ -749,11 +746,13 @@ export default function DmmuBatchClosureReview() {
                       <tbody>
                         {batch.schedules.map((s) => (
                           <tr key={s.id}>
-                            <td style={{ fontWeight: 500 }}>
+                            <td data-label="Date" style={{ fontWeight: 500 }}>
                               {fmtDate(s.schedule_date)}
                             </td>
-                            <td>{s.start_time || "—"}</td>
-                            <td>{s.remarks || "—"}</td>
+                            <td data-label="Start Time">
+                              {s.start_time || "—"}
+                            </td>
+                            <td data-label="Remarks">{s.remarks || "—"}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -820,15 +819,11 @@ export default function DmmuBatchClosureReview() {
 
                         {/* Participant Records Table */}
                         {att.participant_records?.length > 0 ? (
-                          <div
-                            style={{
-                              padding: 12,
-                              overflowX: "auto",
-                              maxHeight: 200,
-                              background: "#fff",
-                            }}
-                          >
-                            <table className="table" style={{ fontSize: 13 }}>
+                          <div className="attendance-table-wrapper">
+                            <table
+                              className="table responsive-table attendance-table"
+                              style={{ fontSize: 13 }}
+                            >
                               <thead style={{ background: "#f1f5f9" }}>
                                 <tr>
                                   <th style={{ padding: "6px 10px" }}>
@@ -843,13 +838,22 @@ export default function DmmuBatchClosureReview() {
                               <tbody>
                                 {att.participant_records.map((pr) => (
                                   <tr key={pr.id}>
-                                    <td style={{ padding: "6px 10px" }}>
+                                    <td
+                                      data-label="Participant Name"
+                                      style={{ padding: "6px 10px" }}
+                                    >
                                       {pr.participant_name}
                                     </td>
-                                    <td style={{ padding: "6px 10px" }}>
+                                    <td
+                                      data-label="Role"
+                                      style={{ padding: "6px 10px" }}
+                                    >
                                       {pr.participant_role}
                                     </td>
-                                    <td style={{ padding: "6px 10px" }}>
+                                    <td
+                                      data-label="Status"
+                                      style={{ padding: "6px 10px" }}
+                                    >
                                       <span
                                         style={{
                                           padding: "2px 8px",
@@ -984,8 +988,8 @@ export default function DmmuBatchClosureReview() {
                     & not dropped out).
                   </div>
                 ) : (
-                  <div style={{ overflowX: "auto" }}>
-                    <table className="table">
+                  <div className="cost-table-wrapper">
+                    <table className="table responsive-table cost-table">
                       <thead>
                         <tr>
                           <th>#</th>
@@ -1006,19 +1010,22 @@ export default function DmmuBatchClosureReview() {
                       <tbody>
                         {successfulParticipants.map((p, i) => (
                           <tr key={p.id}>
-                            <td>{i + 1}</td>
-                            <td style={{ fontWeight: 600, color: "#0f172a" }}>
+                            <td data-label="#">{i + 1}</td>
+                            <td
+                              data-label="Participant Name"
+                              style={{ fontWeight: 600, color: "#0f172a" }}
+                            >
                               {p.display_name}
                             </td>
-                            <td>{p.gender}</td>
+                            <td data-label="Gender">{p.gender}</td>
                             {trainingType === "STAFF" ? (
-                              <td>{p.designation}</td>
+                              <td data-label="Designation">{p.designation}</td>
                             ) : (
-                              <td>{p.age}</td>
+                              <td data-label="Age">{p.age}</td>
                             )}
-                            <td>{p.category}</td>
-                            <td>{p.mobile}</td>
-                            <td>
+                            <td data-label="Category">{p.category}</td>
+                            <td data-label="Mobile">{p.mobile}</td>
+                            <td data-label="Attendance %">
                               <span
                                 style={{
                                   background: "#dcfce7",
@@ -1033,8 +1040,8 @@ export default function DmmuBatchClosureReview() {
                               </span>
                             </td>
                             {/* ── READ-ONLY ── */}
-                            <td>₹{fmt(p.ta_da)}</td>
-                            <td>
+                            <td data-label="TA (₹)">₹{fmt(p.ta_da)}</td>
+                            <td data-label="Row Total (₹)">
                               <strong style={{ color: "#1e40af" }}>
                                 ₹{fmt(p.total_cost)}
                               </strong>
@@ -1045,7 +1052,7 @@ export default function DmmuBatchClosureReview() {
                       <tfoot>
                         <tr>
                           <td
-                            colSpan={9}
+                            colSpan={8}
                             style={{
                               textAlign: "right",
                               fontWeight: 700,
@@ -1068,6 +1075,10 @@ export default function DmmuBatchClosureReview() {
                         </tr>
                       </tfoot>
                     </table>
+                    <div className="cost-mobile-subtotal">
+                      <span>Subtotal</span>
+                      <strong>₹{fmt(participantSubtotal)}</strong>
+                    </div>
                   </div>
                 )}
               </div>
@@ -1108,15 +1119,7 @@ export default function DmmuBatchClosureReview() {
 
               {/* ════════ APPROVE / REJECT ACTION BAR ════════ */}
               {isReviewStatus && (
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "flex-end",
-                    gap: 12,
-                    marginTop: 24,
-                    marginBottom: 32,
-                  }}
-                >
+                <div className="closure-action-bar">
                   <button
                     className="btn btn-outline"
                     style={{
@@ -1172,7 +1175,6 @@ export default function DmmuBatchClosureReview() {
           </div>
         )}
 
-        {/* Reject Modal */}
         {/* Lateral Entry Acknowledgement Modal */}
         <LateralEntryAcknowledgementModal
           key={batch?.id || "batch-lateral-entry"}
@@ -1200,15 +1202,7 @@ export default function DmmuBatchClosureReview() {
               zIndex: 4000,
             }}
           >
-            <div
-              style={{
-                background: "#fff",
-                width: 500,
-                padding: 24,
-                borderRadius: 10,
-                boxShadow: "0 10px 25px rgba(0,0,0,0.2)",
-              }}
-            >
+            <div className="closure-reject-modal">
               <h3 style={{ margin: "0 0 16px 0", color: "#b91c1c" }}>
                 Reject Batch Closure
               </h3>
@@ -1224,9 +1218,7 @@ export default function DmmuBatchClosureReview() {
                 onChange={(e) => setRejectionReason(e.target.value)}
                 disabled={actionLoading}
               />
-              <div
-                style={{ display: "flex", justifyContent: "flex-end", gap: 12 }}
-              >
+              <div className="closure-modal-actions">
                 <button
                   className="btn btn-outline"
                   onClick={() => setRejectModalOpen(false)}
@@ -1253,13 +1245,71 @@ export default function DmmuBatchClosureReview() {
         <style>{`
 .content-area {
   display: flex;
-  flex: 1;              
+  flex: 1;
   min-width: 0;
 }
 
 /* ── LAYOUT ── */
 .dashboard-header { display: flex; align-items: center; margin-bottom: 16px; }
 .dashboard-title { margin-top: 25px; margin-left: 30px; color: #2b4e72; }
+
+/* ── PAGE HEADER (desktop) ── */
+.closure-page-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20px;
+  gap: 8px;
+}
+.closure-header-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+
+/* ── TWO COLUMN GRID (desktop) ── */
+.closure-two-column-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: 20px;
+}
+
+/* ── ROOM TABLE (desktop) ── */
+.room-table { max-width: 400px; }
+
+/* ── ATTENDANCE TABLE WRAPPER (desktop) ── */
+.attendance-table-wrapper {
+  padding: 12px;
+  overflow-x: auto;
+  max-height: 200px;
+  background: #fff;
+}
+
+/* ── COST TABLE WRAPPER (desktop) ── */
+.cost-table-wrapper { overflow-x: auto; }
+
+/* ── ACTION BAR (desktop) ── */
+.closure-action-bar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+  margin-bottom: 32px;
+}
+
+/* ── REJECT MODAL (desktop) ── */
+.closure-reject-modal {
+  background: #fff;
+  width: 500px;
+  max-width: 94vw;
+  padding: 24px;
+  border-radius: 10px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+}
+.closure-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
 
 /* ── CARDS ── */
 .cl-card {
@@ -1351,13 +1401,409 @@ export default function DmmuBatchClosureReview() {
 .spinner { width: 28px; height: 28px; border: 3px solid #cbd5e1; border-top-color: #3b82f6; border-radius: 50%; animation: spin .7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ── RESPONSIVE ── */
-@media (max-width: 768px) {
-  .info-grid { grid-template-columns: repeat(2, 1fr); }
-  .grand-total-final { font-size: 17px; }
+/* Hide mobile subtotal on desktop */
+.cost-mobile-subtotal {
+  display: none;
 }
-@media (max-width: 480px) {
-  .info-grid { grid-template-columns: 1fr; }
+
+/* =========================================
+   DMMU BATCH CLOSURE - RESPONSIVE STYLES
+========================================= */
+
+/* LARGE DESKTOP */
+@media (min-width: 1400px) {
+  .dmmu-closure-page > div {
+    max-width: 1250px !important;
+  }
+
+  .cl-card {
+    padding: 24px;
+  }
+
+  .info-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .table {
+    font-size: 14px;
+  }
+}
+
+/* LAPTOP */
+@media (max-width: 1200px) {
+  .dmmu-closure-page {
+    padding: 16px !important;
+  }
+
+  .dmmu-closure-page > div {
+    max-width: 100% !important;
+  }
+
+  .cl-card {
+    padding: 18px;
+  }
+
+  .info-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .table th,
+  .table td {
+    padding: 8px;
+  }
+
+  .grand-total-card {
+    padding: 20px;
+  }
+}
+
+/* TABLET / SMALL LAPTOP */
+@media (max-width: 1024px) {
+  .dmmu-closure-page {
+    padding: 14px !important;
+  }
+
+  .info-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .closure-two-column-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .cl-card {
+    padding: 16px;
+  }
+
+  .cl-card-title {
+    font-size: 15px;
+  }
+
+  .table {
+    font-size: 13px;
+  }
+
+  .grand-total-final {
+    font-size: 18px;
+  }
+}
+
+/* TABLET */
+@media (max-width: 900px) {
+  .closure-page-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .closure-page-header h2 {
+    width: 100%;
+    font-size: 21px;
+  }
+
+  .closure-header-actions {
+    width: 100%;
+    margin-left: 0 !important;
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  .closure-two-column-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Convert tables into individual cards */
+  .dmmu-closure-page .responsive-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .dmmu-closure-page .responsive-table thead {
+    display: none;
+  }
+
+  .dmmu-closure-page .responsive-table,
+  .dmmu-closure-page .responsive-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .dmmu-closure-page .responsive-table tbody tr {
+    display: block;
+    width: 100%;
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+  }
+
+  .dmmu-closure-page .responsive-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    width: 100%;
+    padding: 9px 2px;
+    border-bottom: 1px solid #edf0f4;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .dmmu-closure-page .responsive-table tbody td:last-child {
+    border-bottom: none;
+  }
+
+  .dmmu-closure-page .responsive-table tbody td::before {
+    content: attr(data-label);
+    flex: 0 0 38%;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  .dmmu-closure-page .responsive-table tbody td > * {
+    max-width: 62%;
+  }
+
+  /* Room table */
+  .room-table {
+    max-width: 100% !important;
+  }
+
+  /* Attendance */
+  .attendance-table-wrapper {
+    padding: 10px !important;
+    overflow: visible !important;
+    max-height: none !important;
+  }
+
+  /* Cost table */
+  .cost-table-wrapper {
+    width: 100%;
+    overflow: visible;
+  }
+
+  .cost-table tfoot {
+    display: none;
+  }
+
+  .cost-mobile-subtotal {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    margin-top: 8px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    color: #1e40af;
+    font-weight: 700;
+  }
+
+  .grand-total-row {
+    gap: 12px;
+  }
+
+  .closure-action-bar {
+    flex-wrap: wrap;
+    justify-content: stretch !important;
+    gap: 10px;
+  }
+
+  .closure-action-bar .btn {
+    flex: 1;
+  }
+
+  .closure-reject-modal {
+    width: min(500px, 94vw);
+    padding: 20px;
+  }
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .dmmu-closure-page {
+    padding: 10px !important;
+  }
+
+  .closure-page-header h2 {
+    font-size: 18px;
+    line-height: 1.4;
+  }
+
+  .closure-header-actions {
+    gap: 8px;
+  }
+
+  .closure-header-actions .btn {
+    flex: 1;
+    padding: 9px 10px;
+    font-size: 12px;
+  }
+
+  .cl-card {
+    padding: 13px;
+    margin-bottom: 14px;
+    border-radius: 9px;
+  }
+
+  .cl-card-title {
+    font-size: 14px;
+    margin-bottom: 12px;
+  }
+
+  .info-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 10px;
+  }
+
+  .info-label {
+    font-size: 11px;
+  }
+
+  .info-value {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  .facility-badge {
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+
+  .dmmu-closure-page .responsive-table tbody tr {
+    padding: 8px 11px;
+    margin-bottom: 12px;
+  }
+
+  .dmmu-closure-page .responsive-table tbody td {
+    font-size: 12px;
+    gap: 8px;
+    padding: 8px 0;
+  }
+
+  .dmmu-closure-page .responsive-table tbody td::before {
+    flex-basis: 40%;
+    font-size: 11px;
+  }
+
+  .attendance-table-wrapper {
+    padding: 8px !important;
+  }
+
+  .grand-total-card {
+    padding: 17px;
+  }
+
+  .grand-total-title {
+    font-size: 12px;
+  }
+
+  .grand-total-row {
+    font-size: 13px;
+  }
+
+  .grand-total-final {
+    font-size: 16px;
+  }
+
+  .closure-action-bar {
+    flex-direction: column;
+  }
+
+  .closure-action-bar .btn {
+    width: 100%;
+    flex: auto;
+  }
+
+  .closure-reject-modal {
+    width: 94vw;
+    padding: 17px;
+  }
+
+  .closure-modal-actions {
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+
+  .closure-modal-actions .btn {
+    width: 100%;
+  }
+
+  .alert {
+    padding: 11px 12px;
+    font-size: 12px;
+  }
+}
+
+/* SMALL MOBILE */
+@media (max-width: 390px) {
+  .dmmu-closure-page {
+    padding: 8px !important;
+  }
+
+  .closure-page-header h2 {
+    font-size: 16px;
+  }
+
+  .cl-card {
+    padding: 10px;
+  }
+
+  .info-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .dmmu-closure-page .responsive-table tbody tr {
+    padding: 9px;
+  }
+
+  .dmmu-closure-page .responsive-table tbody td {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    gap: 4px;
+  }
+
+  .dmmu-closure-page .responsive-table tbody td::before {
+    flex: auto;
+    font-size: 11px;
+  }
+
+  .dmmu-closure-page .responsive-table tbody td > * {
+    max-width: 100%;
+  }
+
+  .closure-header-actions {
+    flex-direction: column;
+  }
+
+  .closure-header-actions .btn {
+    width: 100%;
+  }
+
+  .grand-total-row {
+    font-size: 12px;
+  }
+
+  .grand-total-final {
+    font-size: 14px;
+  }
+
+  .count-badge {
+    font-size: 11px;
+  }
 }
       `}</style>
       </div>

@@ -1,7 +1,7 @@
 // src\pages\StateLoginPortal\TMSStateLoginDashboard\TMSPortalSummary.jsx
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { FaFilePdf, FaSpinner, FaChartBar, FaSearch } from "react-icons/fa";
-import api, { TMS_API } from "../../../api/axios";
+import api, { TMS_API, LOOKUP_API } from "../../../api/axios";
 import TMSSummaryExport from "./TMSSummaryExport";
 
 export default function TMSPortalSummary({ financialYear }) {
@@ -18,6 +18,9 @@ export default function TMSPortalSummary({ financialYear }) {
   const [selectedPlan, setSelectedPlan] = useState("");
   const [themesList, setThemesList] = useState([]);
   const [plansList, setPlansList] = useState([]);
+  const [districtsList, setDistrictsList] = useState([]);
+  const [selectedDistrict, setSelectedDistrict] = useState("");
+  const [blockWise, setBlockWise] = useState(false);
 
   // Date Filter State (Exact Date & Date Range)
   const [exactDate, setExactDate] = useState("");
@@ -28,12 +31,16 @@ export default function TMSPortalSummary({ financialYear }) {
   useEffect(() => {
     const fetchDropdownData = async () => {
       try {
-        const [themesRes, plansRes] = await Promise.all([
+        const [themesRes, plansRes, districtsRes] = await Promise.all([
           TMS_API.trainingThemes.list({ limit: 500 }),
           TMS_API.trainingPlans.list({ limit: 500 }),
+          LOOKUP_API.districts.list({ page_size: 100 }),
         ]);
         setThemesList(themesRes?.data?.results || themesRes?.data || []);
         setPlansList(plansRes?.data?.results || plansRes?.data || []);
+        setDistrictsList(
+          districtsRes?.data?.results || districtsRes?.data || [],
+        );
       } catch (error) {
         console.error("Failed to load themes/plans:", error);
       }
@@ -68,6 +75,8 @@ export default function TMSPortalSummary({ financialYear }) {
           exact_date: exactDate || undefined,
           from_date: !exactDate && fromDate ? fromDate : undefined,
           to_date: !exactDate && toDate ? toDate : undefined,
+          district_id: selectedDistrict || undefined,
+          block_wise: selectedDistrict && blockWise ? 1 : undefined,
         },
       });
       if (response.data?.status === "success") {
@@ -84,31 +93,58 @@ export default function TMSPortalSummary({ financialYear }) {
     } finally {
       setLoading(false);
     }
-  }, [financialYear, selectedTheme, selectedPlan, exactDate, fromDate, toDate]);
+  }, [
+    financialYear,
+    selectedTheme,
+    selectedPlan,
+    selectedDistrict,
+    blockWise,
+    exactDate,
+    fromDate,
+    toDate,
+  ]);
 
   useEffect(() => {
     fetchReport();
   }, [fetchReport]);
 
   // Filtered Districts Logic
-  const filteredDistricts = useMemo(() => {
-    if (!reportData?.district_summaries) return [];
-    if (!searchQuery.trim()) return reportData.district_summaries;
+  const isBlockView = Boolean(
+    reportData?.block_wise && reportData?.block_summaries,
+  );
 
-    const query = searchQuery.toLowerCase();
-    return reportData.district_summaries.filter((dist, index) => {
-      const sno = (index + 1).toString();
-      const distName = (dist.district_name || "").toLowerCase();
-      return sno.includes(query) || distName.includes(query);
-    });
-  }, [reportData, searchQuery]);
+  const rows = useMemo(() => {
+    const list = isBlockView
+      ? reportData?.block_summaries
+      : reportData?.district_summaries;
+
+    return (list || []).map((item, index) => ({
+      sno: index + 1,
+      id: isBlockView ? item.block_id : item.district_id,
+      name: (isBlockView ? item.block_name : item.district_name) || "",
+      summary: item.summary || {},
+    }));
+  }, [reportData, isBlockView]);
+
+  const displayedRows = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return rows;
+    return rows.filter(
+      (r) =>
+        String(r.sno).includes(query) || r.name.toLowerCase().includes(query),
+    );
+  }, [rows, searchQuery]);
+
+  const totalLabel = reportData?.district_name
+    ? `${reportData.district_name} TOTAL SUMMARY`
+    : "STATE WIDE SUMMARY";
 
   // ======================================================================
   // NATIVE PDF EXPORT VIA PRINT WINDOW
   // ======================================================================
   const handleExportPDF = () => {
     if (!reportData) return;
-    const { report_date, state_wide_summary, district_summaries } = reportData;
+    const { report_date, state_wide_summary } = reportData;
 
     const val = (v) => (v !== null && v !== undefined ? v : "");
     const getStackedCell = (b, p, cls = "") => `
@@ -140,11 +176,11 @@ export default function TMSPortalSummary({ financialYear }) {
           ${getStackedCell(b["9_total_batches_completed"], p["9_total_batches_completed"], "highlight-blue")}
           ${getStackedCell(b["9a_participants_trained"], p["9a_participants_trained"], "highlight-blue")}
           ${getStackedCell(b["9b_participants_dropout"], p["9b_participants_dropout"], "text-warning")}
-          ${getStackedCell(b["10_total_target"], p["10_total_target"], "highlight-purple")}
+          ${isBlockView ? "" : getStackedCell(b["10_total_target"], p["10_total_target"], "highlight-purple")}
           ${getStackedCell(b["11_participants_onboarded"], p["11_participants_onboarded"])}
           ${getStackedCell(b["12_participants_enrolled_in_batches"], p["12_participants_enrolled_in_batches"])}
           ${getStackedCell(b["13_remaining_participants_for_enrollment"], p["13_remaining_participants_for_enrollment"], "text-warning")}
-          ${getStackedCell(b["14_achievement_percentage"], p["14_achievement_percentage"], "highlight-green")}
+          ${isBlockView ? "" : getStackedCell(b["14_achievement_percentage"], p["14_achievement_percentage"], "highlight-green")}
         </tr>
       `;
     };
@@ -173,21 +209,19 @@ export default function TMSPortalSummary({ financialYear }) {
       </head>
       <body>
         <table>
-          <tr><th colspan="16" class="header-main">PRAGATI SETU-TMS PORTAL SUMMARY REPORT - DATED: ${report_date} - FY: ${financialYear}</th></tr>
+          <tr><th colspan="${isBlockView ? 16 : 18}" class="header-main">PRAGATI SETU-TMS PORTAL SUMMARY REPORT - DATED: ${report_date} - FY: ${financialYear}</th></tr>
           <tr class="col-headers">
-            <th>S. No.</th><th style="text-align: left;">District / State Name</th><th>Total batches Created</th><th>Scheduled Batches</th><th>Batches Pending At DMM</th><th>Ongoing Batches</th><th>Completed Batches</th><th>Completed Batches for Verification</th><th>Completed batch Closed</th><th>Batches Rejected By DMM</th><th class="highlight-blue">Total Batches Completed (5+6+7)</th><th class="highlight-blue">Participants Trained</th><th class="text-warning">Participants Dropout</th><th class="highlight-purple">Total Target (Slot 1+2)</th><th>Participants Onboarded</th><th>Participants Enrolled In Batches</th><th>Remaining Participants for Enrollment</th><th class="highlight-green">Achievement %</th>
+            <th>S. No.</th><th style="text-align: left;">${isBlockView ? "Block Name" : "District Name"}</th><th>Total batches Created</th><th>Scheduled Batches</th><th>Batches Pending At DMM</th><th>Ongoing Batches</th><th>Completed Batches</th><th>Completed Batches for Verification</th><th>Completed batch Closed</th><th>Batches Rejected By DMM</th><th class="highlight-blue">Total Batches Completed (5+6+7)</th><th class="highlight-blue">Participants Trained</th><th class="text-warning">Participants Dropout</th>${isBlockView ? "" : '<th class="highlight-purple">Total Target (Slot 1+2)</th>'}<th>Participants Onboarded</th><th>Participants Enrolled In Batches</th><th>Remaining Participants for Enrollment</th>${isBlockView ? "" : '<th class="highlight-green">Achievement %</th>'}
           </tr>
           <tr class="col-nums">
-            <th></th><th></th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>9A</th><th>9B</th><th>10</th><th>11</th><th>12</th><th>13</th><th>14</th>
+            <th></th><th></th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>9A</th><th>9B</th>${isBlockView ? "" : "<th>10</th>"}<th>11</th><th>12</th><th>13</th>${isBlockView ? "" : "<th>14</th>"}
           </tr>
-          ${generateRow("—", "STATE WIDE SUMMARY", state_wide_summary)}
+          ${generateRow("—", totalLabel, state_wide_summary || {})}
     `;
 
-    if (district_summaries && district_summaries.length > 0) {
-      district_summaries.forEach((dist, idx) => {
-        tableHTML += generateRow(idx + 1, dist.district_name, dist.summary);
-      });
-    }
+    rows.forEach((r) => {
+      tableHTML += generateRow(r.sno, r.name, r.summary);
+    });
 
     tableHTML += `
         </table>
@@ -270,6 +304,48 @@ export default function TMSPortalSummary({ financialYear }) {
                       </option>
                     ))}
                   </select>
+                </div>
+
+                <div className="filter-group">
+                  <select
+                    value={selectedDistrict}
+                    onChange={(e) => {
+                      setSelectedDistrict(e.target.value);
+                      setSearchQuery("");
+                      if (!e.target.value) setBlockWise(false);
+                    }}
+                  >
+                    <option value="">All Districts</option>
+                    {districtsList.map((d) => (
+                      <option key={d.district_id} value={d.district_id}>
+                        {d.district_name_en}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="filter-group">
+                  <label
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      padding: "6px 12px",
+                      borderRadius: "6px",
+                      border: "1px solid #cbd5e1",
+                      background: selectedDistrict ? "#eff6ff" : "#f1f5f9",
+                      color: selectedDistrict ? "#1e3a8a" : "#94a3b8",
+                      cursor: selectedDistrict ? "pointer" : "not-allowed",
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={blockWise}
+                      disabled={!selectedDistrict}
+                      onChange={(e) => setBlockWise(e.target.checked)}
+                    />
+                    Block Wise
+                  </label>
                 </div>
 
                 {/* 1) Exact Date Filter */}
@@ -379,7 +455,8 @@ export default function TMSPortalSummary({ financialYear }) {
                 <div className="report-table-wrapper state-wrapper">
                   <div className="report-table-header">
                     <h3 className="rt-title">
-                      PRAGATI SETU-TMS PORTAL SUMMARY REPORT (STATE WIDE)
+                      PRAGATI SETU-TMS PORTAL SUMMARY REPORT (
+                      {reportData.district_name || "STATE WIDE"})
                     </h3>
                     <span className="rt-date">
                       DATED: {reportData.report_date}
@@ -457,9 +534,7 @@ export default function TMSPortalSummary({ financialYear }) {
                                 —
                               </td>
                               <td className="stacked-label-cell">
-                                <div className="dist-name">
-                                  STATE WIDE SUMMARY
-                                </div>
+                                <div className="dist-name">{totalLabel}</div>
                                 <div className="val-batch">Batch Count</div>
                                 <div className="val-pax">Participant Count</div>
                               </td>
@@ -548,13 +623,16 @@ export default function TMSPortalSummary({ financialYear }) {
                 <div className="report-table-wrapper district-wrapper">
                   <div className="report-table-header">
                     <h3 className="rt-title">
-                      PRAGATI SETU-TMS PORTAL SUMMARY REPORT (DISTRICT WISE)
+                      PRAGATI SETU-TMS PORTAL SUMMARY REPORT (
+                      {isBlockView ? "BLOCK WISE" : "DISTRICT WISE"})
                     </h3>
                     <div className="district-search-box">
                       <FaSearch className="ds-icon" />
                       <input
                         type="text"
-                        placeholder="Search by S.No. or District Name..."
+                        placeholder={`Search by S.No. or ${
+                          isBlockView ? "Block" : "District"
+                        } Name...`}
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                       />
@@ -566,7 +644,9 @@ export default function TMSPortalSummary({ financialYear }) {
                       <thead>
                         <tr className="col-names-row">
                           <th>S. No.</th>
-                          <th style={{ textAlign: "left" }}>District Name</th>
+                          <th style={{ textAlign: "left" }}>
+                            {isBlockView ? "Block Name" : "District Name"}
+                          </th>
                           <th>Total batches Created</th>
                           <th>Scheduled Batches</th>
                           <th>Batches Pending At DMM</th>
@@ -589,15 +669,19 @@ export default function TMSPortalSummary({ financialYear }) {
                           >
                             Participants Dropout
                           </th>
-                          <th className="highlight-col-alt">
-                            Total Target (Slot 1+2)
-                          </th>
+                          {!isBlockView && (
+                            <th className="highlight-col-alt">
+                              Total Target (Slot 1+2)
+                            </th>
+                          )}
                           <th>Participants Onboarded</th>
                           <th>Participants Enrolled In Batches</th>
                           <th>Remaining Participants for Enrollment</th>
-                          <th className="highlight-col-success">
-                            Achievement %
-                          </th>
+                          {!isBlockView && (
+                            <th className="highlight-col-success">
+                              Achievement %
+                            </th>
+                          )}
                         </tr>
                         <tr className="col-numbers-row">
                           <th></th>
@@ -613,41 +697,38 @@ export default function TMSPortalSummary({ financialYear }) {
                           <th>9</th>
                           <th>9A</th>
                           <th>9B</th>
-                          <th>10</th>
+                          {!isBlockView && <th>10</th>}
                           <th>11</th>
                           <th>12</th>
                           <th>13</th>
-                          <th>14</th>
+                          {!isBlockView && <th>14</th>}
                         </tr>
                       </thead>
                       <tbody>
-                        {filteredDistricts.length === 0 ? (
+                        {displayedRows.length === 0 ? (
                           <tr>
-                            <td colSpan={16} className="empty-state">
-                              No districts found matching "{searchQuery}"
+                            <td
+                              colSpan={isBlockView ? 16 : 18}
+                              className="empty-state"
+                            >
+                              No {isBlockView ? "blocks" : "districts"} found
+                              matching "{searchQuery}"
                             </td>
                           </tr>
                         ) : (
-                          filteredDistricts.map((dist) => {
-                            // Find original index to maintain correct S.No regardless of filter
-                            const originalIdx =
-                              reportData.district_summaries.findIndex(
-                                (d) => d.district_id === dist.district_id,
-                              );
-                            const b = dist.summary.batch_counts || {};
-                            const p = dist.summary.participant_counts || {};
+                          displayedRows.map((row) => {
+                            const b = row.summary.batch_counts || {};
+                            const p = row.summary.participant_counts || {};
 
                             return (
-                              <tr key={dist.district_id}>
+                              <tr key={row.id || row.sno}>
                                 <td
                                   style={{ fontWeight: 800, color: "#475569" }}
                                 >
-                                  {originalIdx + 1}
+                                  {row.sno}
                                 </td>
                                 <td className="stacked-label-cell">
-                                  <div className="dist-name">
-                                    {dist.district_name}
-                                  </div>
+                                  <div className="dist-name">{row.name}</div>
                                   <div className="val-batch">Batch Count</div>
                                   <div className="val-pax">
                                     Participant Count
@@ -703,11 +784,13 @@ export default function TMSPortalSummary({ financialYear }) {
                                   bVal={b["9b_participants_dropout"]}
                                   className="text-warning"
                                 />
-                                <StackedCell
-                                  bVal={b["10_total_target"]}
-                                  pVal={p["10_total_target"]}
-                                  className="highlight-cell-alt"
-                                />
+                                {!isBlockView && (
+                                  <StackedCell
+                                    bVal={b["10_total_target"]}
+                                    pVal={p["10_total_target"]}
+                                    className="highlight-cell-alt"
+                                  />
+                                )}
                                 <StackedCell
                                   bVal={b["11_participants_onboarded"]}
                                   pVal={p["11_participants_onboarded"]}
@@ -733,11 +816,13 @@ export default function TMSPortalSummary({ financialYear }) {
                                   }
                                   className="text-warning"
                                 />
-                                <StackedCell
-                                  bVal={b["14_achievement_percentage"]}
-                                  pVal={p["14_achievement_percentage"]}
-                                  className="highlight-cell-success"
-                                />
+                                {!isBlockView && (
+                                  <StackedCell
+                                    bVal={b["14_achievement_percentage"]}
+                                    pVal={p["14_achievement_percentage"]}
+                                    className="highlight-cell-success"
+                                  />
+                                )}
                               </tr>
                             );
                           })

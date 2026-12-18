@@ -151,9 +151,7 @@ export default function DmmuTargetAchievement() {
       const batchesCompleted = row.batches_completed || 0;
 
       const progressPct =
-        targetCount > 0
-          ? Math.round((achievedCount / targetCount) * 100)
-          : 0;
+        targetCount > 0 ? Math.round((achievedCount / targetCount) * 100) : 0;
 
       return {
         ...row,
@@ -463,6 +461,7 @@ export default function DmmuTargetAchievement() {
               </div>
 
               {/* TABLE */}
+
               <div className="table-container">
                 <table className="training-table">
                   <thead>
@@ -483,54 +482,48 @@ export default function DmmuTargetAchievement() {
                   <tbody>
                     {loading ? (
                       <tr>
-                        <td
-                          colSpan={financialYear === "2025-26" ? 7 : 6}
-                          style={{
-                            textAlign: "center",
-                            padding: "20px",
-                          }}
-                        >
+                        <td colSpan={10} className="table-message">
                           Loading data...
                         </td>
                       </tr>
                     ) : paginatedData.length === 0 ? (
                       <tr>
-                        <td
-                          colSpan={financialYear === "2025-26" ? 7 : 6}
-                          style={{
-                            textAlign: "center",
-                            padding: "20px",
-                          }}
-                        >
+                        <td colSpan={10} className="table-message">
                           No targets found. Please click "Fetch Data" to load.
                         </td>
                       </tr>
                     ) : (
                       paginatedData.map((r, index) => (
                         <tr key={r.id}>
-                          <td>{(currentPage - 1) * rowsPerPage + index + 1}</td>
+                          <td data-label="S.No">
+                            {(currentPage - 1) * rowsPerPage + index + 1}
+                          </td>
 
-                          <td>
+                          <td data-label="Training Partner">
                             <span className="partner-name">
                               {r.partnerName}
                             </span>
                           </td>
 
-                          <td>{r.planName}</td>
+                          <td data-label="Training Plan">{r.planName}</td>
 
-                          <td>{r.districtName}</td>
+                          <td data-label="District">{r.districtName}</td>
 
-                          <td>{r.themeName}</td>
+                          <td data-label="Theme">{r.themeName}</td>
 
-                          <td>{r.fYear}</td>
+                          <td data-label="Financial Year">{r.fYear}</td>
 
-                          <td>{r.targetCount}</td>
+                          <td data-label="Target">{r.targetCount}</td>
 
-                          <td>{r.achievedCount}</td>
+                          <td data-label="Achievement Count">
+                            {r.achievedCount}
+                          </td>
 
-                          <td>{r.batchesCompleted}</td>
+                          <td data-label="Batches Completed">
+                            {r.batchesCompleted}
+                          </td>
 
-                          <td>
+                          <td data-label="Progress">
                             <span
                               className={`progress-badge ${
                                 r.progressPct >= 80
@@ -602,9 +595,24 @@ export default function DmmuTargetAchievement() {
         }
 
         .container {
-          maxWidth: "100%",
-          margin: "20px 20px",
-        }
+  width: 100%;
+  max-width: 100%;
+  margin: 20px auto;
+  padding: 0 2px;
+  box-sizing: border-box;
+}
+
+.main-content {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+
+.main-area {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
 
 
         /* =========================================================
@@ -992,78 +1000,381 @@ export default function DmmuTargetAchievement() {
         }
 
 
-        /* =========================================================
-           MOBILE
-        ========================================================= */
+   
+/* =========================================
+   LARGE DESKTOP - 1400px AND ABOVE
+========================================= */
+@media (min-width: 1400px) {
+  .container {
+    max-width: 1800px;
+    margin: 20px auto;
+  }
 
-        @media (max-width: 1100px) {
-          .filter-grid {
-            grid-template-columns:
-              repeat(2, minmax(200px, 1fr));
-          }
+  .filter-grid {
+    grid-template-columns: repeat(5, minmax(150px, 1fr));
+    gap: 18px;
+  }
 
-          .btn-export {
-            margin-left: 0;
-          }
-        }
+  .training-table th,
+  .training-table td {
+    padding: 14px 12px;
+  }
+}
 
-        @media (max-width: 768px) {
-          .container {
-            margin: 15px;
-          }
+/* =========================================
+   LAPTOP - 1200px
+========================================= */
+@media (max-width: 1200px) {
+  .filter-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 
-          .filter-card {
-            padding: 15px;
-            border-radius: 11px;
-          }
+  .filter-card {
+    padding: 18px;
+  }
 
-          .filter-card-header {
-            padding-bottom: 13px;
-            margin-bottom: 14px;
-          }
+  .training-table th,
+  .training-table td {
+    padding: 10px 8px;
+    font-size: 12px;
+  }
+}
 
-          .filter-title {
-            font-size: 15px;
-          }
+/* =========================================
+   TABLET / SMALL LAPTOP - 1024px
+========================================= */
+@media (max-width: 1024px) {
+  .main-area {
+    padding: 14px !important;
+  }
 
-          .filter-subtitle {
-            margin-left: 0;
-            margin-top: 6px;
-            line-height: 1.4;
-          }
+  .filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 
-          .filter-grid {
-            grid-template-columns: 1fr;
-            gap: 12px;
-          }
+  .filter-actions {
+    flex-wrap: wrap;
+  }
 
-          .filter-actions {
-            flex-wrap: wrap;
-          }
+  .filter-actions button {
+    min-width: 110px;
+  }
 
-          .filter-actions button {
-            flex: 1;
-            min-width: 120px;
-          }
+  .btn-export {
+    margin-left: 0;
+  }
 
-          .btn-export {
-            margin-left: 0;
-          }
+  .table-container {
+    overflow-x: auto;
+  }
 
-          .table-container {
-            display: block;
-            overflow-x: auto;
-          }
+  .training-table {
+    min-width: 850px;
+  }
+}
 
-          .training-table {
-            min-width: 700px;
-          }
+/* =========================================
+   TABLET - 900px
+========================================= */
+@media (max-width: 900px) {
+  .main-area {
+    width: 100%;
+    min-width: 0;
+    padding: 12px !important;
+  }
 
-          .pagination-container {
-            flex-direction: column;
-            gap: 10px;
-          }
-        }
+  .main-content,
+  .container {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .filter-card {
+    padding: 15px;
+  }
+
+  .filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .filter-actions button {
+    flex: 1 1 auto;
+  }
+
+  .table-container {
+    overflow-x: auto;
+  }
+}
+
+/* =========================================
+   MOBILE - 600px
+   TABLE CONVERTS INTO CARDS
+========================================= */
+@media (max-width: 600px) {
+  .main-area {
+    padding: 10px !important;
+  }
+
+  .container {
+    margin: 8px auto;
+  }
+
+  /* FILTER CARD */
+  .filter-card {
+    padding: 13px;
+    border-radius: 10px;
+  }
+
+  .filter-title {
+    font-size: 14px;
+  }
+
+  .filter-subtitle {
+    margin-left: 0;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .filter-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .filter-field select,
+  .filter-field input {
+    height: 40px;
+    font-size: 12px;
+  }
+
+  .filter-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .filter-actions button {
+    width: 100%;
+    min-width: 0;
+    font-size: 11px;
+    padding: 0 7px;
+  }
+
+  .btn-export {
+    grid-column: 1 / -1;
+    margin-left: 0;
+  }
+
+  /* TABLE CONTAINER */
+  .table-container {
+    width: 100%;
+    overflow: visible !important;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+  }
+
+  /* HIDE TABLE HEADER */
+  .training-table thead {
+    display: none;
+  }
+
+  /* CONVERT TABLE INTO BLOCKS */
+  .training-table,
+  .training-table tbody {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+  }
+
+  .training-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12px;
+  }
+
+  /* EACH ROW BECOMES A CARD */
+  .training-table tbody tr {
+    display: block;
+    width: 100%;
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    background: #ffffff !important;
+    border: 1px solid #dbe7f5;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(30, 64, 100, 0.07);
+    box-sizing: border-box;
+  }
+
+  .training-table tbody tr:hover {
+    background: #ffffff !important;
+  }
+
+  /* EACH CELL BECOMES A LABEL-VALUE ROW */
+  .training-table tbody td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 2px;
+    border-bottom: 1px solid #edf2f7;
+    box-sizing: border-box;
+    white-space: normal;
+    text-align: right;
+    font-size: 12px;
+    color: #334e68;
+    overflow-wrap: anywhere;
+  }
+
+  .training-table tbody td:last-child {
+    border-bottom: none;
+  }
+
+  /* MOBILE FIELD LABEL */
+  .training-table tbody td::before {
+    content: attr(data-label);
+    flex: 0 0 42%;
+    max-width: 42%;
+    text-align: left;
+    color: #173f6f;
+    font-size: 11px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  /* FIELD VALUE */
+  .training-table tbody td > * {
+    max-width: 58%;
+    overflow-wrap: anywhere;
+  }
+
+  .training-table tbody td .partner-name {
+    font-weight: 700;
+    color: #173f6f;
+  }
+
+  /* PROGRESS BADGE */
+  .training-table .progress-badge {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  /* LOADING AND EMPTY MESSAGE */
+  .training-table tbody td.table-message {
+    display: block;
+    width: 100%;
+    padding: 18px 10px;
+    text-align: center;
+    border: none;
+    font-weight: 600;
+  }
+
+  .training-table tbody td.table-message::before {
+    display: none;
+  }
+
+  /* PAGINATION */
+  .pagination-container {
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 13px;
+  }
+
+  .pagination-info {
+    font-size: 12px;
+  }
+
+  .pagination-buttons {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .pagination-buttons button {
+    flex: 1;
+    max-width: 130px;
+    font-size: 12px;
+  }
+}
+
+/* =========================================
+   SMALL MOBILE - 400px
+========================================= */
+@media (max-width: 400px) {
+  .main-area {
+    padding: 8px !important;
+  }
+
+  .filter-card {
+    padding: 10px;
+  }
+
+  .filter-title {
+    font-size: 13px;
+  }
+
+  .filter-subtitle {
+    font-size: 10px;
+  }
+
+  .filter-field label {
+    font-size: 10px;
+  }
+
+  .filter-field select,
+  .filter-field input {
+    height: 38px;
+    font-size: 11px;
+  }
+
+  .filter-actions button {
+    height: 35px;
+    font-size: 10px;
+  }
+
+  .training-table tbody tr {
+    padding: 8px 10px;
+    margin-bottom: 11px;
+  }
+
+  .training-table tbody td {
+    padding: 9px 1px;
+    font-size: 11px;
+    gap: 8px;
+  }
+
+  .training-table tbody td::before {
+    flex-basis: 40%;
+    max-width: 40%;
+    font-size: 10px;
+  }
+
+  .training-table tbody td > * {
+    max-width: 60%;
+  }
+
+  .training-table .progress-badge {
+    font-size: 10px;
+    padding: 4px 8px;
+  }
+
+  .pagination-container {
+    padding: 10px;
+  }
+
+  .pagination-buttons button {
+    font-size: 11px;
+    padding: 7px;
+  }
+}
+
+
+        
       `}</style>
     </div>
   );

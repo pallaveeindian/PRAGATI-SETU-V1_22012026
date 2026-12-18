@@ -257,232 +257,252 @@ export default function SmmuListTrainingPlan() {
   return (
     <>
       <style>{`
-        .smmu-page-wrapper {
-          min-height: 100vh;
-          background: #f4f6f9;
-          display: flex;
-          flex-direction: column;
-        }
-
-        .content-area {
-        display: flex;
-        flex: 1;
-        }
-
-        .main-area {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        }
-
-        .smmu-main-content {
-        flex: 1;
-        overflow-y: auto;
-        padding: 24px;
-        min-width: 0;
-        }
-
-        .smmu-page-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 24px;
-          gap: 16px;
-          flex-wrap: wrap;
-        }
-
-        .smmu-page-title {
-          font-size: 28px;
-          font-weight: 700;
-          color: #1f2937;
-          margin: 0;
-        }
-
-        .smmu-page-subtitle {
-          font-size: 14px;
-          color: #6b7280;
-          margin-top: 4px;
-        }
-
-        .create-btn {
-          background: #003385;
-          color: white;
-          border: none;
-          padding: 12px 18px;
-          border-radius: 8px;
-          cursor: pointer;
-          font-weight: 600;
-          font-size: 14px;
-          transition: 0.2s;
-        }
-
-        .create-btn:hover {
-          background: #fff;
-          color: #003385;
-          border: 1px solid #003385;
-        }
-
-        .search-box-wrapper {
-          background: white;
-          border-radius: 12px;
-          padding: 18px;
-          margin-bottom: 24px;
-          box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-          border: 1px solid #e5e7eb;
-        }
-
-        .search-form {
-          display: flex;
-          gap: 12px;
-          flex-wrap: wrap;
-        }
-
-        .search-input {
-          flex: 1;
-          min-width: 250px;
-          border: 1px solid #d1d5db;
-          border-radius: 8px;
-          padding: 12px 14px;
-          font-size: 14px;
-          outline: none;
-        }
-
-        .search-input:focus {
-          border-color: #2563eb;
-        }
-
-        .search-btn {
-          background: #111827;
-          color: white;
-          border: none;
-          border-radius: 8px;
-          padding: 12px 18px;
-          cursor: pointer;
-          font-weight: 600;
-        }
-
-        .search-btn:hover {
-          background: black;
-        }
-
-        .table-wrapper {
-          background: white;
-          border-radius: 12px;
-          overflow: hidden;
-          border: 1px solid #e5e7eb;
-          box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-        }
-
-        .table-scroll {
-          overflow-x: auto;
-        }
-
-        .training-table {
-          width: 100%;
-          border-collapse: collapse;
-        }
-
-        .training-table thead {
-          background: #f3f4f6;
-        }
-
-        .training-table th {
-          text-align: left;
-          padding: 14px 16px;
-          font-size: 14px;
-          font-weight: 700;
-          color: #374151;
-          border-bottom: 1px solid #e5e7eb;
-        }
-
-        .training-table td {
-          padding: 14px 16px;
-          border-bottom: 1px solid #f1f5f9;
-          font-size: 14px;
-          color: #374151;
-        }
-
-        .training-table tbody tr:hover {
-          background: #f9fafb;
-        }
-
-        .loading-row,
-        .empty-row {
-          text-align: center;
-          padding: 40px !important;
-          color: #6b7280;
-        }
-
-        .pagination-wrapper {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 16px;
-          background: #f9fafb;
-          border-top: 1px solid #e5e7eb;
-          flex-wrap: wrap;
-          gap: 12px;
-        }
-
-        .pagination-info {
-          font-size: 14px;
-          color: #6b7280;
-        }
-
-        .pagination-buttons {
-          display: flex;
-          gap: 10px;
-        }
-
-        .pagination-btn {
-          padding: 10px 16px;
-          border-radius: 8px;
-          border: 1px solid #d1d5db;
-          background: #003385;
-          color: white;
-          cursor: pointer;
-          font-size: 14px;
-        }
-
-        .pagination-btn:hover:not(:disabled) {
-          background: #f3f4f6;
-          color: #003385;
-        }
-
-        .pagination-btn:disabled {
-          cursor: not-allowed;
-          opacity: 0.5;
-        }
         
-        .action-btn {
-          padding: 6px 12px;
-          border-radius: 6px;
-          font-size: 13px;
-          font-weight: 600;
-          cursor: pointer;
-          border: 1px solid transparent;
-        }
-        .edit-btn {
-          background: #eef2ff;
-          color: #1d4ed8;
-          border-color: #bfdbfe;
-        }
-        .edit-btn:hover { background: #dbeafe; }
-        .del-btn {
-          background: #fef2f2;
-          color: #b91c1c;
-          border-color: #fecaca;
-        }
-        .del-btn:hover { background: #fee2e2; }
-        .action-flex {
-          display: flex;
-          gap: 8px;
-        }
+.smmu-page-wrapper {
+  min-height: 100vh;
+  background: #f4f6f9;
+  display: flex;
+  flex-direction: column;
+}
 
-/* =========================================
-   RESPONSIVE DESIGN
-========================================= */
+.content-area {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.main-area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.smmu-main-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* HEADER */
+.smmu-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.smmu-page-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0;
+}
+
+.smmu-page-subtitle {
+  font-size: 14px;
+  color: #6b7280;
+  margin-top: 4px;
+}
+
+/* CREATE BUTTON */
+.create-btn {
+  background: #003385;
+  color: white;
+  border: none;
+  padding: 12px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  transition: 0.2s;
+}
+
+.create-btn:hover {
+  background: #fff;
+  color: #003385;
+  border: 1px solid #003385;
+}
+
+/* SEARCH */
+.search-box-wrapper {
+  background: white;
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 24px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+  border: 1px solid #e5e7eb;
+  box-sizing: border-box;
+}
+
+.search-form {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 250px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 14px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.search-input:focus {
+  border-color: #2563eb;
+}
+
+.search-btn {
+  background: #111827;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 18px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.search-btn:hover {
+  background: black;
+}
+
+/* TABLE */
+.table-wrapper {
+  width: 100%;
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+  box-sizing: border-box;
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.training-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.training-table thead {
+  background: #f3f4f6;
+}
+
+.training-table th {
+  text-align: left;
+  padding: 14px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #374151;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.training-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 14px;
+  color: #374151;
+}
+
+.training-table tbody tr:hover {
+  background: #f9fafb;
+}
+
+/* LOADING / EMPTY */
+.loading-row,
+.empty-row {
+  text-align: center;
+  padding: 40px !important;
+  color: #6b7280;
+}
+
+/* ACTION BUTTONS */
+.action-btn {
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.edit-btn {
+  background: #eef2ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
+.edit-btn:hover {
+  background: #dbeafe;
+}
+
+.del-btn {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.del-btn:hover {
+  background: #fee2e2;
+}
+
+.action-flex {
+  display: flex;
+  gap: 8px;
+}
+
+/* PAGINATION */
+.pagination-wrapper {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  background: #f9fafb;
+  border-top: 1px solid #e5e7eb;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pagination-info {
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.pagination-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.pagination-btn {
+  padding: 10px 16px;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+  background: #003385;
+  color: white;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  background: #f3f4f6;
+  color: #003385;
+}
+
+.pagination-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
 
 /* LARGE DESKTOP */
 @media (min-width: 1400px) {
@@ -497,17 +517,6 @@ export default function SmmuListTrainingPlan() {
   .search-box-wrapper {
     padding: 22px;
   }
-
-  .training-table th,
-  .training-table td {
-    padding: 16px 18px;
-    font-size: 14px;
-  }
-
-  .create-btn {
-    padding: 13px 22px;
-    font-size: 15px;
-  }
 }
 
 /* LAPTOP */
@@ -520,50 +529,10 @@ export default function SmmuListTrainingPlan() {
     font-size: 26px;
   }
 
-  .training-table {
-    min-width: 850px;
-  }
-
   .training-table th,
   .training-table td {
     padding: 12px;
     font-size: 13px;
-  }
-
-  .search-input {
-    min-width: 200px;
-  }
-}
-
-/* TABLET / SMALL LAPTOP */
-@media (max-width: 1024px) {
-  .smmu-main-content {
-    padding: 20px;
-  }
-
-  .smmu-page-header {
-    gap: 12px;
-  }
-
-  .smmu-page-title {
-    font-size: 24px;
-  }
-
-  .create-btn {
-    padding: 11px 15px;
-    font-size: 13px;
-  }
-
-  .search-box-wrapper {
-    padding: 15px;
-  }
-
-  .training-table {
-    min-width: 800px;
-  }
-
-  .pagination-wrapper {
-    padding: 14px;
   }
 }
 
@@ -599,25 +568,10 @@ export default function SmmuListTrainingPlan() {
   .search-input {
     width: 100%;
     min-width: 0;
-    box-sizing: border-box;
   }
 
   .search-btn {
     width: 100%;
-  }
-
-  .table-wrapper {
-    border-radius: 10px;
-  }
-
-  .table-scroll {
-    width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .training-table {
-    min-width: 780px;
   }
 
   .pagination-wrapper {
@@ -638,7 +592,7 @@ export default function SmmuListTrainingPlan() {
   }
 }
 
-/* MOBILE */
+/* MOBILE CARD VIEW */
 @media (max-width: 600px) {
   .smmu-main-content {
     padding: 12px;
@@ -652,10 +606,6 @@ export default function SmmuListTrainingPlan() {
   .smmu-page-title {
     font-size: 21px;
     line-height: 1.3;
-  }
-
-  .smmu-page-subtitle {
-    font-size: 12px;
   }
 
   .create-btn {
@@ -680,18 +630,91 @@ export default function SmmuListTrainingPlan() {
     font-size: 13px;
   }
 
-  .training-table {
-    min-width: 750px;
+  /* Hide table headings */
+  .training-table thead {
+    display: none;
   }
 
-  .training-table th,
-  .training-table td {
-    padding: 10px;
-    font-size: 12px;
-    white-space: nowrap;
+  /* Remove normal table layout */
+  .table-wrapper {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .table-scroll {
+    overflow: visible;
+  }
+
+  .training-table,
+  .training-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .training-table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  /* Each row becomes a card */
+  .training-table tbody tr {
+    display: block;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+
+  .training-table tbody tr:hover {
+    background: #fff;
+  }
+
+  /* Each cell becomes a label/value row */
+  .training-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 13px;
+    text-align: right;
+    white-space: normal;
+  }
+
+  .training-table tbody td:last-child {
+    border-bottom: none;
+  }
+
+  .training-table tbody td::before {
+    content: attr(data-label);
+    font-weight: 700;
+    color: #374151;
+    text-align: left;
+    flex: 0 0 38%;
+  }
+
+  .training-table tbody td.loading-row,
+  .training-table tbody td.empty-row {
+    display: block;
+    text-align: center;
+    padding: 25px !important;
+  }
+
+  .training-table tbody td.loading-row::before,
+  .training-table tbody td.empty-row::before {
+    content: none;
   }
 
   .action-flex {
+    justify-content: flex-end;
+    flex-wrap: wrap;
     gap: 6px;
   }
 
@@ -712,11 +735,6 @@ export default function SmmuListTrainingPlan() {
   .pagination-btn {
     padding: 9px 10px;
     font-size: 12px;
-  }
-
-  .loading-row,
-  .empty-row {
-    padding: 25px !important;
   }
 }
 
@@ -739,22 +757,17 @@ export default function SmmuListTrainingPlan() {
     padding: 10px;
   }
 
-  .search-input {
+  .training-table tbody tr {
+    padding: 10px;
+  }
+
+  .training-table tbody td {
     font-size: 12px;
+    gap: 8px;
   }
 
-  .search-btn {
-    font-size: 12px;
-  }
-
-  .training-table {
-    min-width: 700px;
-  }
-
-  .training-table th,
-  .training-table td {
-    padding: 9px;
-    font-size: 11px;
+  .training-table tbody td::before {
+    flex-basis: 35%;
   }
 
   .action-btn {
@@ -786,14 +799,6 @@ export default function SmmuListTrainingPlan() {
 
 .smmu-main-content {
   box-sizing: border-box;
-}
-
-.table-wrapper {
-  max-width: 100%;
-}
-
-.table-scroll {
-  max-width: 100%;
 }
 
       `}</style>
@@ -881,13 +886,29 @@ export default function SmmuListTrainingPlan() {
                       ) : (
                         paginatedPlans.map((plan, index) => (
                           <tr key={plan.id}>
-                            <td>{(page - 1) * pageSize + index + 1}</td>
-                            <td>{plan.training_name || "-"}</td>
-                            <td>{plan.theme_name || "-"}</td>
-                            <td>{plan.type_of_training || "-"}</td>
-                            <td>{plan.level_of_training || "-"}</td>
-                            <td>{plan.no_of_days || "-"}</td>
-                            <td>
+                            <td data-label="S.No.">
+                              {(page - 1) * pageSize + index + 1}
+                            </td>
+
+                            <td data-label="Training Name">
+                              {plan.training_name || "-"}
+                            </td>
+
+                            <td data-label="Theme">{plan.theme_name || "-"}</td>
+
+                            <td data-label="Type">
+                              {plan.type_of_training || "-"}
+                            </td>
+
+                            <td data-label="Level">
+                              {plan.level_of_training || "-"}
+                            </td>
+
+                            <td data-label="No. of Days">
+                              {plan.no_of_days || "-"}
+                            </td>
+
+                            <td data-label="Action">
                               <div className="action-flex">
                                 <button
                                   className="action-btn edit-btn"
@@ -899,6 +920,7 @@ export default function SmmuListTrainingPlan() {
                                 >
                                   Edit
                                 </button>
+
                                 <button
                                   className="action-btn del-btn"
                                   onClick={() => handleDeletePlan(plan.id)}

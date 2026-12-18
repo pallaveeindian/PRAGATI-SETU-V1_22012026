@@ -1,3 +1,4 @@
+// src\pages\TMS\BMMU\TrainingThemeChart.jsx
 import React, { useEffect, useState, useContext } from "react";
 import {
   Chart as ChartJS,
@@ -110,3 +111,82 @@ export default function TrainingThemeChart() {
     </div>
   );
 }
+<style>{`
+  .training-theme-chart-card {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .training-theme-chart-card canvas {
+    max-width: 100%;
+  }
+
+  /* LARGE DESKTOP */
+  @media (min-width: 1400px) {
+    .training-theme-chart-card {
+      height: 440px !important;
+      padding: 24px !important;
+    }
+
+    .training-theme-chart-title {
+      font-size: 20px;
+    }
+  }
+
+  /* LAPTOP */
+  @media (max-width: 1200px) {
+    .training-theme-chart-card {
+      height: 400px !important;
+      padding: 18px !important;
+    }
+  }
+
+  /* TABLET / SMALL LAPTOP */
+  @media (max-width: 1024px) {
+    .training-theme-chart-card {
+      height: 380px !important;
+      padding: 16px !important;
+    }
+
+    .training-theme-chart-title {
+      font-size: 16px;
+    }
+  }
+
+  /* TABLET */
+  @media (max-width: 900px) {
+    .training-theme-chart-card {
+      height: 360px !important;
+      padding: 15px !important;
+      border-width: 2px !important;
+    }
+  }
+
+  /* MOBILE */
+  @media (max-width: 600px) {
+    .training-theme-chart-card {
+      height: 330px !important;
+      padding: 12px !important;
+    }
+
+    .training-theme-chart-title {
+      font-size: 14px;
+    }
+  }
+
+  /* SMALL MOBILE */
+  @media (max-width: 400px) {
+    .training-theme-chart-card {
+      height: 300px !important;
+      padding: 10px !important;
+    }
+
+    .training-theme-chart-title {
+      font-size: 13px;
+    }
+  }
+`}</style>;

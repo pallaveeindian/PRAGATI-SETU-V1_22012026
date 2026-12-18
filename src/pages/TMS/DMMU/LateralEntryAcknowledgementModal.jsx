@@ -216,6 +216,7 @@ export default function LateralEntryAcknowledgementModal({
 
   const mainModal = (
     <div
+      className="lateral-modal-overlay"
       role="dialog"
       aria-modal="true"
       aria-labelledby="lateral-entry-title"
@@ -232,7 +233,517 @@ export default function LateralEntryAcknowledgementModal({
         padding: "16px",
       }}
     >
+      <style>{`
+.lateral-modal-footer-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.lateral-reject-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+  flex-wrap: wrap;
+}
+  /* =========================================
+     LARGE DESKTOP - 1400px and above
+  ========================================= */
+  @media (min-width: 1400px) {
+    .lateral-modal-content {
+      width: min(1200px, 96vw) !important;
+    }
+
+    .lateral-modal-header {
+      padding: 30px 34px !important;
+    }
+
+    .lateral-modal-body {
+      padding: 26px 32px !important;
+    }
+
+    .lateral-modal-footer {
+      padding: 20px 32px !important;
+    }
+
+    .lateral-responsive-table {
+      font-size: 14px !important;
+    }
+  }
+
+  /* =========================================
+     LAPTOP - 1200px and below
+  ========================================= */
+  @media (max-width: 1200px) {
+    .lateral-modal-content {
+      width: 96vw !important;
+      max-height: 94vh !important;
+    }
+
+    .lateral-modal-header {
+      padding: 22px 24px !important;
+    }
+
+    .lateral-modal-body {
+      padding: 20px 22px !important;
+    }
+
+    .lateral-modal-footer {
+      padding: 16px 22px !important;
+    }
+
+    .lateral-responsive-table th,
+    .lateral-responsive-table td {
+      padding: 10px !important;
+      font-size: 12px;
+    }
+  }
+
+  /* =========================================
+     TABLET / SMALL LAPTOP - 1024px and below
+  ========================================= */
+  @media (max-width: 1024px) {
+    .lateral-modal-overlay {
+      padding: 12px !important;
+    }
+
+    .lateral-modal-content {
+      width: 98vw !important;
+      max-height: 95vh !important;
+    }
+
+    .lateral-modal-header {
+      padding: 20px !important;
+    }
+
+    .lateral-modal-header h2 {
+      font-size: 24px !important;
+    }
+
+    .lateral-modal-body {
+      padding: 18px !important;
+    }
+
+    .lateral-modal-footer {
+      padding: 15px 18px !important;
+    }
+
+    .lateral-responsive-table {
+      min-width: 850px;
+    }
+  }
+
+  /* =========================================
+     TABLET - 900px and below
+     TABLE CONVERTS INTO CARDS
+  ========================================= */
+  @media (max-width: 900px) {
+    .lateral-modal-overlay {
+      align-items: flex-start !important;
+      padding: 12px !important;
+      overflow-y: auto;
+    }
+
+    .lateral-modal-content {
+      width: 100% !important;
+      max-height: none !important;
+      margin: auto 0;
+    }
+
+    .lateral-modal-header {
+      padding: 20px !important;
+    }
+
+    .lateral-modal-header h2 {
+      font-size: 22px !important;
+    }
+
+    .lateral-modal-header p {
+      font-size: 14px !important;
+    }
+
+    .lateral-modal-body {
+      padding: 16px !important;
+    }
+
+    .lateral-table-wrapper {
+      width: 100%;
+      overflow: visible !important;
+      border: none !important;
+    }
+
+    .lateral-responsive-table {
+      display: block;
+      width: 100% !important;
+      min-width: 0 !important;
+      border-collapse: separate !important;
+    }
+
+    .lateral-responsive-table thead {
+      display: none;
+    }
+
+    .lateral-responsive-table tbody {
+      display: block;
+      width: 100%;
+    }
+
+    .lateral-responsive-table tbody tr {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      margin-bottom: 14px;
+      padding: 8px 14px;
+      background: #ffffff !important;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+
+    .lateral-responsive-table tbody td {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 0 !important;
+      border-bottom: 1px solid #edf2f7 !important;
+      white-space: normal !important;
+      overflow-wrap: anywhere;
+      text-align: right;
+      font-size: 13px !important;
+    }
+
+    .lateral-responsive-table tbody td:last-child {
+      border-bottom: none !important;
+    }
+
+    .lateral-responsive-table tbody td::before {
+      content: attr(data-label);
+      flex: 0 0 40%;
+      max-width: 40%;
+      color: #64748b;
+      font-weight: 700;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+
+    .lateral-responsive-table tbody td[colspan] {
+      display: block;
+      text-align: center !important;
+    }
+
+    .lateral-responsive-table tbody td[colspan]::before {
+      display: none;
+    }
+
+    .lateral-modal-footer {
+      align-items: stretch !important;
+      gap: 14px !important;
+    }
+
+    .lateral-modal-footer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    .lateral-reject-content {
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+  }
+
+  /* =========================================
+     MOBILE - 600px and below
+  ========================================= */
+  @media (max-width: 600px) {
+    .lateral-modal-overlay {
+      padding: 8px !important;
+    }
+
+    .lateral-modal-content {
+      width: 100% !important;
+      border-radius: 10px !important;
+    }
+
+    .lateral-modal-header {
+      padding: 17px !important;
+      border-radius: 10px 10px 0 0 !important;
+    }
+
+    .lateral-modal-header h2 {
+      font-size: 19px !important;
+      line-height: 1.4 !important;
+    }
+
+    .lateral-modal-header p {
+      font-size: 13px !important;
+      line-height: 1.65 !important;
+    }
+
+    .lateral-modal-header div {
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+
+    .lateral-modal-body {
+      padding: 13px !important;
+    }
+
+    .lateral-modal-body h3 {
+      font-size: 15px !important;
+    }
+
+    .lateral-modal-footer {
+      flex-direction: column;
+      padding: 14px !important;
+      gap: 12px !important;
+    }
+
+    .lateral-modal-footer > button,
+    .lateral-modal-footer-actions button {
+      width: 100%;
+      box-sizing: border-box;
+      text-align: center;
+    }
+
+    .lateral-modal-footer-actions {
+      width: 100%;
+      flex-direction: column;
+    }
+
+    .lateral-responsive-table tbody tr {
+      padding: 7px 11px;
+      margin-bottom: 12px;
+    }
+
+    .lateral-responsive-table tbody td {
+      font-size: 12px !important;
+      gap: 8px;
+    }
+
+    .lateral-responsive-table tbody td::before {
+      flex-basis: 38%;
+      max-width: 38%;
+      font-size: 12px;
+    }
+
+    .lateral-reject-overlay {
+      padding: 10px !important;
+      align-items: center !important;
+    }
+
+    .lateral-reject-content {
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box;
+      padding: 18px !important;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .lateral-reject-content h3 {
+      font-size: 18px !important;
+    }
+
+    .lateral-reject-actions {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .lateral-reject-actions button {
+      width: 100%;
+      box-sizing: border-box;
+    }
+  }
+
+  /* =========================================
+     SMALL MOBILE - 400px and below
+  ========================================= */
+  @media (max-width: 390px) {
+    .lateral-modal-overlay {
+      padding: 5px !important;
+    }
+
+    .lateral-modal-header {
+      padding: 14px !important;
+    }
+
+    .lateral-modal-header h2 {
+      font-size: 17px !important;
+    }
+
+    .lateral-modal-body {
+      padding: 10px !important;
+    }
+
+    .lateral-modal-footer {
+      padding: 11px !important;
+    }
+
+    .lateral-responsive-table tbody tr {
+      padding: 6px 10px;
+    }
+
+    .lateral-responsive-table tbody td {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      text-align: left;
+      padding: 9px 0 !important;
+    }
+
+    .lateral-responsive-table tbody td::before {
+      flex: none;
+      max-width: 100%;
+      font-size: 11px;
+    }
+
+    .lateral-reject-content {
+      padding: 14px !important;
+    }
+  }
+    /* TABLE CARD CONVERSION */
+  @media (max-width: 900px) {
+
+    .lateral-modal-content {
+      width: 100% !important;
+      max-width: 100% !important;
+      max-height: none !important;
+      overflow-x: hidden !important;
+    }
+
+    .lateral-table-wrapper {
+      width: 100% !important;
+      max-width: 100% !important;
+      overflow: visible !important;
+      border: none !important;
+    }
+
+    .lateral-responsive-table {
+      display: block !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+      table-layout: fixed !important;
+      border-collapse: separate !important;
+    }
+
+    .lateral-responsive-table thead {
+      display: none !important;
+    }
+
+    .lateral-responsive-table tbody {
+      display: block !important;
+      width: 100% !important;
+    }
+
+    /* Each participant becomes a separate card */
+    .lateral-responsive-table tbody tr {
+      display: block !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      box-sizing: border-box !important;
+      margin: 0 0 15px 0 !important;
+      padding: 10px 14px !important;
+      background: #ffffff !important;
+      border: 1px solid #e2e8f0 !important;
+      border-radius: 12px !important;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    /* Each field inside the participant card */
+    .lateral-responsive-table tbody tr td {
+      display: flex !important;
+      justify-content: space-between !important;
+      align-items: flex-start !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      box-sizing: border-box !important;
+      padding: 10px 0 !important;
+      border-bottom: 1px solid #edf2f7 !important;
+      white-space: normal !important;
+      overflow-wrap: anywhere !important;
+      word-break: break-word !important;
+      text-align: right !important;
+      font-size: 13px !important;
+    }
+
+    .lateral-responsive-table tbody tr td:last-child {
+      border-bottom: none !important;
+    }
+
+    /* Field labels */
+    .lateral-responsive-table tbody tr td::before {
+      content: attr(data-label) !important;
+      display: block !important;
+      flex: 0 0 40% !important;
+      max-width: 40% !important;
+      color: #64748b !important;
+      font-weight: 700 !important;
+      text-align: left !important;
+      overflow-wrap: anywhere !important;
+    }
+
+    /* Empty participant message */
+    .lateral-responsive-table tbody tr td[colspan] {
+      display: block !important;
+      text-align: center !important;
+    }
+
+    .lateral-responsive-table tbody tr td[colspan]::before {
+      display: none !important;
+    }
+  }
+
+  /* MOBILE */
+  @media (max-width: 600px) {
+    .lateral-modal-content {
+      width: 100% !important;
+    }
+
+    .lateral-responsive-table tbody tr {
+      padding: 8px 12px !important;
+    }
+
+    .lateral-responsive-table tbody tr td {
+      font-size: 12px !important;
+      gap: 8px;
+    }
+
+    .lateral-responsive-table tbody tr td::before {
+      flex-basis: 38% !important;
+      max-width: 38% !important;
+      font-size: 12px !important;
+    }
+  }
+
+  /* SMALL MOBILE */
+  @media (max-width: 390px) {
+    .lateral-responsive-table tbody tr td {
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      gap: 4px !important;
+      text-align: left !important;
+    }
+
+    .lateral-responsive-table tbody tr td::before {
+      flex: none !important;
+      max-width: 100% !important;
+      font-size: 11px !important;
+    }
+  }
+`}</style>
+      ;
       <div
+        className="lateral-modal-content"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: "min(1100px, 98vw)",
@@ -246,6 +757,7 @@ export default function LateralEntryAcknowledgementModal({
       >
         {/* Enhanced Important Header */}
         <div
+          className="lateral-modal-header"
           style={{
             padding: "26px 28px",
             background: "linear-gradient(135deg, #7f1d1d 0%, #b91c1c 100%)",
@@ -375,7 +887,7 @@ export default function LateralEntryAcknowledgementModal({
         </div>
 
         {/* Participant table */}
-        <div style={{ padding: "22px 26px" }}>
+        <div className="lateral-modal-body">
           <div
             style={{
               display: "flex",
@@ -410,22 +922,8 @@ export default function LateralEntryAcknowledgementModal({
             </span>
           </div>
 
-          <div
-            style={{
-              width: "100%",
-              overflowX: "auto",
-              border: "1px solid #e2e8f0",
-              borderRadius: "9px",
-            }}
-          >
-            <table
-              style={{
-                width: "100%",
-                minWidth: "850px",
-                borderCollapse: "collapse",
-                fontSize: "13px",
-              }}
-            >
+          <div className="lateral-table-wrapper">
+            <table className="lateral-responsive-table">
               <thead>
                 <tr style={{ background: "#f1f5f9" }}>
                   {tableHeadings.map((heading) => (
@@ -459,25 +957,33 @@ export default function LateralEntryAcknowledgementModal({
                             background: index % 2 === 0 ? "#ffffff" : "#f8fafc",
                           }}
                         >
-                          <td style={tableCellStyle}>{index + 1}</td>
-                          <td style={tableCellStyle}>
+                          <td style={tableCellStyle} data-label="S.No.">
+                            {index + 1}
+                          </td>
+
+                          <td style={tableCellStyle} data-label="Trainer Name">
                             {tr?.full_name || mt?.full_name || "-"}
                           </td>
-                          <td style={tableCellStyle}>
+
+                          <td style={tableCellStyle} data-label="Designation">
                             {mt?.designation || tr?.designation || "-"}
                           </td>
-                          <td style={tableCellStyle}>
+
+                          <td style={tableCellStyle} data-label="Theme">
                             {mt?.theme?.theme_name || "-"}
                           </td>
-                          <td style={tableCellStyle}>
+
+                          <td style={tableCellStyle} data-label="District">
                             {tr?.district_name_en ||
                               batchDetail?.district_name_en ||
                               "-"}
                           </td>
-                          <td style={tableCellStyle}>
+
+                          <td style={tableCellStyle} data-label="Block">
                             {tr?.block_name_en || "-"}
                           </td>
-                          <td style={tableCellStyle}>
+
+                          <td style={tableCellStyle} data-label="Mobile">
                             {tr?.mobile_no || mt?.mobile_no || "-"}
                           </td>
                         </tr>
@@ -494,23 +1000,35 @@ export default function LateralEntryAcknowledgementModal({
                             background: index % 2 === 0 ? "#ffffff" : "#f8fafc",
                           }}
                         >
-                          <td style={tableCellStyle}>{index + 1}</td>
-                          <td style={tableCellStyle}>{st?.full_name || "-"}</td>
-                          <td style={tableCellStyle}>
+                          <td style={tableCellStyle} data-label="S.No.">
+                            {index + 1}
+                          </td>
+
+                          <td style={tableCellStyle} data-label="Staff Name">
+                            {st?.full_name || "-"}
+                          </td>
+
+                          <td style={tableCellStyle} data-label="Employee ID">
                             {st?.employee_id || "-"}
                           </td>
-                          <td style={tableCellStyle}>
+
+                          <td style={tableCellStyle} data-label="Designation">
                             {st?.designation || "-"}
                           </td>
-                          <td style={tableCellStyle}>
+
+                          <td style={tableCellStyle} data-label="District">
                             {st?.district_name_en ||
                               batchDetail?.district_name_en ||
                               "-"}
                           </td>
-                          <td style={tableCellStyle}>
+
+                          <td style={tableCellStyle} data-label="Block">
                             {st?.block_name_en || "-"}
                           </td>
-                          <td style={tableCellStyle}>{st?.mobile || "-"}</td>
+
+                          <td style={tableCellStyle} data-label="Mobile">
+                            {st?.mobile || "-"}
+                          </td>
                         </tr>
                       );
                     }
@@ -524,23 +1042,34 @@ export default function LateralEntryAcknowledgementModal({
                           background: index % 2 === 0 ? "#ffffff" : "#f8fafc",
                         }}
                       >
-                        <td style={tableCellStyle}>{index + 1}</td>
-                        <td style={tableCellStyle}>
+                        <td style={tableCellStyle} data-label="S.No.">
+                          {index + 1}
+                        </td>
+
+                        <td
+                          style={tableCellStyle}
+                          data-label="Participant Name"
+                        >
                           {beneficiary?.member_name || "-"}
                         </td>
-                        <td style={tableCellStyle}>
+
+                        <td style={tableCellStyle} data-label="LOKOS ID">
                           {beneficiary?.lokos_member_code || "-"}
                         </td>
-                        <td style={tableCellStyle}>
+
+                        <td style={tableCellStyle} data-label="District">
                           {beneficiary?.district_name_en || "-"}
                         </td>
-                        <td style={tableCellStyle}>
+
+                        <td style={tableCellStyle} data-label="Block">
                           {beneficiary?.block_name_en || "-"}
                         </td>
-                        <td style={tableCellStyle}>
+
+                        <td style={tableCellStyle} data-label="Panchayat">
                           {beneficiary?.panchayat_name_en || "-"}
                         </td>
-                        <td style={tableCellStyle}>
+
+                        <td style={tableCellStyle} data-label="Mobile">
                           {beneficiary?.mobile || "-"}
                         </td>
                       </tr>
@@ -587,6 +1116,7 @@ export default function LateralEntryAcknowledgementModal({
 
         {/* Footer */}
         <div
+          className="lateral-modal-footer"
           style={{
             display: "flex",
             justifyContent: "space-between",
@@ -608,13 +1138,7 @@ export default function LateralEntryAcknowledgementModal({
             Back To Batch List
           </button>
 
-          <div
-            style={{
-              display: "flex",
-              gap: "10px",
-              flexWrap: "wrap",
-            }}
-          >
+          <div className="lateral-modal-footer-actions">
             <button
               type="button"
               onClick={openRejectForm}
@@ -649,6 +1173,7 @@ export default function LateralEntryAcknowledgementModal({
   // This ensures it always appears above the lateral-entry modal.
   const rejectionModal = rejectMode ? (
     <div
+      className="lateral-reject-overlay"
       role="dialog"
       aria-modal="true"
       aria-labelledby="reject-batch-title"
@@ -666,6 +1191,7 @@ export default function LateralEntryAcknowledgementModal({
       }}
     >
       <div
+        className="lateral-reject-content"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: "min(540px, 95vw)",
@@ -785,15 +1311,7 @@ export default function LateralEntryAcknowledgementModal({
 
         {error && <div style={errorStyle}>{error}</div>}
 
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "flex-end",
-            gap: "10px",
-            marginTop: "22px",
-            flexWrap: "wrap",
-          }}
-        >
+        <div className="lateral-reject-actions">
           <button
             type="button"
             onClick={closeRejectForm}

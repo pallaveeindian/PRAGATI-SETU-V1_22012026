@@ -890,6 +890,7 @@ export default function StaffBatchCreatorDashboard() {
 
               {/* DATE CONFIGURATION */}
               <BatchDateConfig
+                baseTrDetails={baseTrDetails}
                 trainingDays={trainingPlanDays}
                 startDate={startDate}
                 endDate={endDate}
