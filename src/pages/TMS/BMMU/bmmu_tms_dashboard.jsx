@@ -110,24 +110,277 @@ export default function BmmuTmsDashboard() {
         .admin-dashboard-main { flex: 1; overflow-y: auto; }
         footer { flex-shrink: 0; margin-top: auto; }
 
-        .dashboard-content-pad { padding: 30px 60px 30px 60px; max-width: 100%px; margin: 0 auto; width: 100%; }
+        .dashboard-content-pad {
+  padding: 30px 60px;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 auto;
+  min-width: 0;
+}
         
-        .admin-grid-layout { display: flex; flex-direction: column; gap: 20px; }
+  
 
-        .alert-danger {
-          background: #fef2f2; border: 1px solid #f87171; color: #b91c1c;
-          padding: 16px; border-radius: 12px; font-weight: 600; display: flex; align-items: center;
-        }
-        
-        .loading-state {
-          display: flex; flex-direction: column; align-items: center; justify-content: center;
-          padding: 80px 20px; color: #64748b; font-weight: 500;
-        }
-        .spinner {
-          width: 36px; height: 36px; border: 3px solid #e2e8f0; border-top-color: #2563eb;
-          border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 16px;
-        }
-        @keyframes spin { to { transform: rotate(360deg); } }
+  /* =====================================================
+     BASE LAYOUT
+  ===================================================== */
+
+  .content-area {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    background: linear-gradient(
+      to bottom,
+      #fff 0%,
+      #fff 35%,
+      #496D9C 90%,
+      #496D9C 100%
+    );
+  }
+
+  .main-area {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    width: 0;
+  }
+
+  .admin-dashboard-main {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    box-sizing: border-box;
+  }
+
+  footer {
+    flex-shrink: 0;
+    margin-top: auto;
+  }
+
+  .dashboard-content-pad {
+    padding: 30px 60px;
+    max-width: 100%;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0 auto;
+    min-width: 0;
+  }
+
+  .admin-grid-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .admin-grid-layout > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .alert-danger {
+    background: #fef2f2;
+    border: 1px solid #f87171;
+    color: #b91c1c;
+    padding: 16px;
+    border-radius: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  .loading-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 20px;
+    color: #64748b;
+    font-weight: 500;
+    text-align: center;
+    box-sizing: border-box;
+  }
+
+  .spinner {
+    width: 36px;
+    height: 36px;
+    border: 3px solid #e2e8f0;
+    border-top-color: #2563eb;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 16px;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+
+  /* =====================================================
+     LARGE DESKTOP - 1400px AND ABOVE
+  ===================================================== */
+
+  @media (min-width: 1400px) {
+    .dashboard-content-pad {
+      padding: 35px 65px;
+      max-width: 1800px;
+    }
+
+    .admin-grid-layout {
+      gap: 24px;
+    }
+
+    .loading-state {
+      padding: 100px 30px;
+    }
+  }
+
+
+  /* =====================================================
+     LAPTOP - 1200px AND BELOW
+  ===================================================== */
+
+  @media (max-width: 1200px) {
+    .dashboard-content-pad {
+      padding: 25px 35px;
+    }
+
+    .admin-grid-layout {
+      gap: 18px;
+    }
+
+    .loading-state {
+      padding: 65px 20px;
+    }
+  }
+
+
+  /* =====================================================
+     TABLET / SMALL LAPTOP - 1024px AND BELOW
+  ===================================================== */
+
+  @media (max-width: 1024px) {
+    .dashboard-content-pad {
+      padding: 22px 24px;
+    }
+
+    .admin-grid-layout {
+      gap: 16px;
+    }
+
+    .alert-danger {
+      padding: 14px;
+      font-size: 14px;
+    }
+
+    .loading-state {
+      padding: 55px 15px;
+    }
+  }
+
+
+  /* =====================================================
+     TABLET - 900px AND BELOW
+  ===================================================== */
+
+  @media (max-width: 900px) {
+    .dashboard-content-pad {
+      padding: 20px 18px;
+    }
+
+    .admin-grid-layout {
+      gap: 15px;
+    }
+
+    .admin-grid-layout > * {
+      width: 100%;
+    }
+
+    .loading-state {
+      padding: 45px 15px;
+      font-size: 14px;
+    }
+
+    .alert-danger {
+      align-items: flex-start;
+      line-height: 1.5;
+    }
+  }
+
+
+  /* =====================================================
+     MOBILE - 600px AND BELOW
+  ===================================================== */
+
+  @media (max-width: 600px) {
+    .dashboard-content-pad {
+      padding: 15px 12px;
+    }
+
+    .admin-grid-layout {
+      gap: 13px;
+    }
+
+    .alert-danger {
+      padding: 12px;
+      border-radius: 9px;
+      font-size: 13px;
+    }
+
+    .loading-state {
+      padding: 40px 12px;
+      font-size: 13px;
+    }
+
+    .spinner {
+      width: 30px;
+      height: 30px;
+      margin-bottom: 12px;
+    }
+  }
+
+
+  /* =====================================================
+     SMALL MOBILE - 400px AND BELOW
+  ===================================================== */
+
+  @media (max-width: 400px) {
+    .dashboard-content-pad {
+      padding: 12px 9px;
+    }
+
+    .admin-grid-layout {
+      gap: 11px;
+    }
+
+    .alert-danger {
+      padding: 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .loading-state {
+      padding: 32px 8px;
+      font-size: 12px;
+    }
+
+    .spinner {
+      width: 27px;
+      height: 27px;
+      border-width: 3px;
+    }
+  }
+
+
       `}</style>
     </div>
   );

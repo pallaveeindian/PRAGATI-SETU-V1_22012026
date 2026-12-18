@@ -644,11 +644,11 @@ export default function MTFormModal({
                       value={formData.empanel_block}
                       onChange={handleChange}
                       required={isBRP}
-                      disabled={
-                        !formData.empanel_district ||
-                        isCurrentBMMU ||
-                        (isUpdate && !isSMMU)
-                      }
+                      // disabled={
+                      //   !formData.empanel_district ||
+                      //   isCurrentBMMU ||
+                      //   (isUpdate && !isSMMU)
+                      // }
                     >
                       <option value="">Select Block</option>
                       {blocks.map((b) => (

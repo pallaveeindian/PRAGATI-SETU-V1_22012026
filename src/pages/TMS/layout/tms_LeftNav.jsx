@@ -686,12 +686,12 @@ export default function TmsLeftNav({ collapsed, onToggle }) {
     <>
       <button
         type="button"
-        className="tms-mobile-burger"
+        className={`tms-mobile-burger ${mobileOpen ? "is-open" : ""}`}
         onClick={() => setMobileOpen((prev) => !prev)}
-        aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
+        aria-label="Open navigation"
         aria-expanded={mobileOpen}
       >
-        {mobileOpen ? "☰" : "☰"}
+        ☰
       </button>
       <aside
         className={`tms-leftnav 
@@ -1384,6 +1384,9 @@ export default function TmsLeftNav({ collapsed, onToggle }) {
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+    .tms-mobile-burger.is-open {
+    display: none !important;
   }
 
   .tms-leftnav,

@@ -145,8 +145,16 @@ export default function TMSSummaryExport({
     setIsExporting(true);
 
     try {
-      const { report_date, state_wide_summary, district_summaries } =
-        reportData;
+      const {
+        report_date,
+        state_wide_summary,
+        district_summaries,
+        block_summaries,
+        block_wise,
+        district_name: reportDistrictName,
+      } = reportData;
+
+      const isBlockView = Boolean(block_wise && block_summaries);
 
       const workbook = new ExcelJS.Workbook();
       workbook.creator = "Pragati Setu TMS";
@@ -158,7 +166,15 @@ export default function TMSSummaryExport({
 
       // ---- Column layout ----
       let nextCol = 3;
-      const layout = METRICS.map((m) => {
+      const activeMetrics = isBlockView
+        ? METRICS.filter(
+            (m) =>
+              m.key !== "10_total_target" &&
+              m.key !== "14_achievement_percentage",
+          )
+        : METRICS;
+
+      const layout = activeMetrics.map((m) => {
         const start = nextCol;
         nextCol += m.dual ? 2 : 1;
         return { ...m, start, end: nextCol - 1 };
@@ -229,7 +245,9 @@ export default function TMSSummaryExport({
 
       // ---- Row 5: Sub headers ----
       sheet.getCell(5, 1).value = "S. No.";
-      sheet.getCell(5, 2).value = "District / State Name";
+      sheet.getCell(5, 2).value = isBlockView
+        ? "Block Name"
+        : "District / State Name";
       [1, 2].forEach((c) => {
         const cell = sheet.getCell(5, c);
         styleHeaderCell(cell, { fill: COLORS.mediumBlue });
@@ -250,18 +268,21 @@ export default function TMSSummaryExport({
       sheet.getRow(5).height = 30;
 
       // ---- Data rows ----
+      const detailList = isBlockView ? block_summaries : district_summaries;
+
       const records = [
         {
           serial: "—",
-          name: "Uttar Pradesh",
+          name: reportDistrictName || "Uttar Pradesh",
           summary: state_wide_summary || {},
           isState: true,
         },
-        ...(Array.isArray(district_summaries)
-          ? district_summaries.map((dist, idx) => ({
+        ...(Array.isArray(detailList)
+          ? detailList.map((item, idx) => ({
               serial: idx + 1,
-              name: dist?.district_name || "—",
-              summary: dist?.summary || {},
+              name:
+                (isBlockView ? item?.block_name : item?.district_name) || "—",
+              summary: item?.summary || {},
               isState: false,
             }))
           : []),

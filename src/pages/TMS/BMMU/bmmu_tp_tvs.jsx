@@ -428,13 +428,7 @@ export default function BmmuTargetAchievement() {
                   <tbody>
                     {loading ? (
                       <tr>
-                        <td
-                          colSpan={7}
-                          style={{
-                            textAlign: "center",
-                            padding: "30px",
-                          }}
-                        >
+                        <td colSpan={10} className="table-message-cell">
                           <div className="loading-state">
                             <div className="spinner"></div>
                             <span>Loading data...</span>
@@ -443,18 +437,10 @@ export default function BmmuTargetAchievement() {
                       </tr>
                     ) : paginatedData.length === 0 ? (
                       <tr>
-                        <td
-                          colSpan={7}
-                          style={{
-                            textAlign: "center",
-                            padding: "35px",
-                          }}
-                        >
+                        <td colSpan={10} className="table-message-cell">
                           <div className="empty-state">
                             <div className="empty-icon">📋</div>
-
                             <div>No targets found.</div>
-
                             <small>Try changing your filters.</small>
                           </div>
                         </td>
@@ -462,29 +448,35 @@ export default function BmmuTargetAchievement() {
                     ) : (
                       paginatedData.map((r, index) => (
                         <tr key={r.id}>
-                          <td>{(currentPage - 1) * rowsPerPage + index + 1}</td>
+                          <td data-label="S.No">
+                            {(currentPage - 1) * rowsPerPage + index + 1}
+                          </td>
 
-                          <td>
+                          <td data-label="Training Partner">
                             <span className="partner-name">
                               {r.partnerName}
                             </span>
                           </td>
 
-                          <td>{r.planName}</td>
+                          <td data-label="Training Plan">{r.planName}</td>
 
-                          <td>{r.districtName}</td>
+                          <td data-label="District">{r.districtName}</td>
 
-                          <td>{r.themeName}</td>
+                          <td data-label="Theme">{r.themeName}</td>
 
-                          <td>{r.fYear}</td>
+                          <td data-label="Financial Year">{r.fYear}</td>
 
-                          <td>{r.targetCount}</td>
+                          <td data-label="Target">{r.targetCount}</td>
 
-                          <td>{r.achievedCount}</td>
+                          <td data-label="Achievement Count">
+                            {r.achievedCount}
+                          </td>
 
-                          <td>{r.batchesCompleted}</td>
+                          <td data-label="Batches Closed">
+                            {r.batchesCompleted}
+                          </td>
 
-                          <td>
+                          <td data-label="Progress">
                             <span
                               className={`progress-badge ${
                                 r.progressPct >= 80
@@ -1009,79 +1001,347 @@ export default function BmmuTargetAchievement() {
             cursor: not-allowed;
           }
 
+          
+/* =========================================================
+   RESPONSIVE BREAKPOINTS
+========================================================= */
 
-          /* =========================================================
-             MOBILE
-          ========================================================= */
+/* LARGE DESKTOP - 1400px and above */
+@media (min-width: 1400px) {
+  .filter-grid {
+    grid-template-columns:
+      minmax(160px, 0.8fr)
+      minmax(230px, 1.25fr)
+      minmax(200px, 1fr)
+      minmax(230px, 1fr);
+    gap: 18px;
+  }
 
-          .mobile-card-list {
-            display: none;
-          }
+  .filter-card {
+    padding: 24px;
+  }
 
-          @media (max-width: 1100px) {
-            .filter-grid {
-              grid-template-columns:
-                repeat(2, minmax(200px, 1fr));
-            }
+  .ach-training-table th,
+  .ach-training-table td {
+    padding: 14px 12px;
+  }
+}
 
-            .btn-export {
-              margin-left: 0;
-            }
-          }
+/* LAPTOP - 1200px and below */
+@media (max-width: 1200px) {
+  .filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 
-          @media (max-width: 768px) {
-            .filter-card {
-              padding: 15px;
-              border-radius: 11px;
-            }
+  .filter-card {
+    padding: 18px;
+  }
 
-            .filter-card-header {
-              padding-bottom: 13px;
-              margin-bottom: 14px;
-            }
+  .table-container {
+    overflow-x: auto;
+  }
 
-            .filter-title {
-              font-size: 15px;
-            }
+  .ach-training-table {
+    min-width: 950px;
+  }
 
-            .filter-subtitle {
-              margin-left: 0;
-              margin-top: 6px;
-              line-height: 1.4;
-            }
+  .btn-export {
+    margin-left: 0;
+  }
+}
 
-            .filter-grid {
-              grid-template-columns: 1fr;
-              gap: 12px;
-            }
+/* TABLET / SMALL LAPTOP - 1024px and below */
+@media (max-width: 1024px) {
+  .main-area main {
+    padding: 14px !important;
+  }
 
-            .filter-actions {
-              flex-wrap: wrap;
-            }
+  .main-area main > div {
+    margin: 14px 8px !important;
+  }
 
-            .filter-actions button {
-              flex: 1;
-              min-width: 120px;
-            }
+  .filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+  }
 
-            .btn-export {
-              margin-left: 0;
-            }
+  .filter-actions {
+    flex-wrap: wrap;
+  }
 
-            .table-container {
-              display: block;
-              overflow-x: auto;
-            }
+  .filter-actions button {
+    min-width: 120px;
+  }
 
-            .ach-training-table {
-              min-width: 700px;
-            }
+  .ach-training-table th,
+  .ach-training-table td {
+    padding: 10px 8px;
+    font-size: 12px;
+  }
+}
 
-            .pagination-container {
-              flex-direction: column;
-              gap: 10px;
-            }
-          }
+/* TABLET - 900px and below
+   Convert table rows into cards */
+@media (max-width: 900px) {
+  .main-area main {
+    padding: 12px !important;
+  }
+
+  .main-area main > div {
+    margin: 12px 4px !important;
+  }
+
+  .filter-card {
+    padding: 15px;
+  }
+
+  .filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+
+  .filter-actions button {
+    flex: 1 1 140px;
+  }
+
+  .table-container {
+    width: 100%;
+    overflow: visible !important;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .ach-training-table {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+    border-collapse: separate;
+    overflow: visible;
+  }
+
+  .ach-training-table thead {
+    display: none;
+  }
+
+  .ach-training-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .ach-training-table tbody tr {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 14px;
+    padding: 10px 15px;
+    background: #ffffff !important;
+    border: 1px solid #dbe7f5;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(30, 64, 100, 0.07);
+  }
+
+  .ach-training-table tbody tr td {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 10px 0;
+    border-bottom: 1px solid #edf2f7;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    font-size: 13px;
+  }
+
+  .ach-training-table tbody tr td:last-child {
+    border-bottom: none;
+  }
+
+  .ach-training-table tbody tr td::before {
+    content: attr(data-label);
+    display: block;
+    flex: 0 0 40%;
+    max-width: 40%;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  /* Loading and empty-state rows */
+  .ach-training-table tbody tr td[colspan] {
+    display: block;
+    text-align: center;
+    border-bottom: none;
+  }
+
+  .ach-training-table tbody tr td[colspan]::before {
+    display: none;
+  }
+
+  .pagination-container {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+}
+
+/* MOBILE - 600px and below */
+@media (max-width: 600px) {
+  .main-area main {
+    padding: 9px !important;
+  }
+
+  .main-area main > div {
+    margin: 10px 2px !important;
+  }
+
+  .filter-card {
+    padding: 13px;
+    border-radius: 11px;
+  }
+
+  .filter-card-header {
+    padding-bottom: 12px;
+    margin-bottom: 13px;
+  }
+
+  .filter-title {
+    font-size: 15px;
+  }
+
+  .filter-title-icon {
+    width: 29px;
+    height: 29px;
+  }
+
+  .filter-subtitle {
+    margin-left: 0;
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+
+  .filter-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .filter-field select,
+  .filter-field input {
+    height: 42px;
+    font-size: 13px;
+  }
+
+  .filter-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filter-actions button {
+    width: 100%;
+    flex: none;
+  }
+
+  .btn-export {
+    margin-left: 0;
+  }
+
+  .ach-training-table tbody tr {
+    padding: 8px 12px;
+    margin-bottom: 12px;
+  }
+
+  .ach-training-table tbody tr td {
+    font-size: 12px;
+    gap: 8px;
+    padding: 9px 0;
+  }
+
+  .ach-training-table tbody tr td::before {
+    flex-basis: 38%;
+    max-width: 38%;
+    font-size: 11px;
+  }
+
+  .pagination-container {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .pagination-buttons {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .pagination-buttons button {
+    flex: 1;
+    max-width: 130px;
+    padding: 9px 12px;
+  }
+}
+
+/* SMALL MOBILE - 400px and below */
+@media (max-width: 390px) {
+  .main-area main {
+    padding: 7px !important;
+  }
+
+  .main-area main > div {
+    margin: 8px 0 !important;
+  }
+
+  .filter-card {
+    padding: 11px;
+  }
+
+  .filter-title {
+    font-size: 14px;
+  }
+
+  .filter-subtitle {
+    font-size: 11px;
+  }
+
+  .ach-training-table tbody tr {
+    padding: 8px 10px;
+    border-radius: 10px;
+  }
+
+  .ach-training-table tbody tr td {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    text-align: left;
+    font-size: 12px;
+  }
+
+  .ach-training-table tbody tr td::before {
+    flex: none;
+    max-width: 100%;
+    font-size: 11px;
+  }
+
+  .progress-badge {
+    min-width: 45px;
+  }
+
+  .pagination-info {
+    font-size: 12px;
+  }
+}
+
+          
+         
         `}
       </style>
     </div>
