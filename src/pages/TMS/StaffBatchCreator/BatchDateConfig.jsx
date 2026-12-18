@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import api from "../../../api/axios";
 
 const BatchDateConfig = ({
+  baseTrDetails,
   trainingDays,
   startDate,
   endDate,
@@ -14,6 +15,7 @@ const BatchDateConfig = ({
   // =====================================================================
   const [isTimeTampered, setIsTimeTampered] = useState(false);
   const [actualDateStr, setActualDateStr] = useState("");
+  const baseFy = baseTrDetails?.financial_year;
 
   useEffect(() => {
     const verifySystemTime = async () => {
@@ -71,10 +73,12 @@ const BatchDateConfig = ({
     });
   };
 
+  // For FY - 2026-27, the max start date is set to 31st March 2027
   const getMaxStartDate = () => {
-    const maxDate = new Date();
-    maxDate.setDate(maxDate.getDate() + 60); // Allow scheduling up to 60 days in advance
-    return maxDate.toISOString().split("T")[0];
+    if (!baseFy) return "";
+    const [, endYear] = baseFy.split("-");
+    const fullYear = endYear.length === 2 ? `20${endYear}` : endYear;
+    return `${fullYear}-03-31`;
   };
 
   // 2. Auto-Calculate End Date

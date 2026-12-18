@@ -215,6 +215,14 @@ const ParticipantTableFilters = ({
     return minDate.toISOString().split("T")[0];
   };
 
+  // For FY - 2026-27, the max start date is set to 31st March 2027
+  const getMaxStartDate = () => {
+    if (!filters.financialYear) return "";
+    const [, endYear] = filters.financialYear.split("-");
+    const fullYear = endYear.length === 2 ? `20${endYear}` : endYear;
+    return `${fullYear}-03-31`;
+  };
+
   const handleStartDateChange = (dateValue) => {
     handleValueChange("startDate", dateValue);
 
@@ -466,6 +474,7 @@ const ParticipantTableFilters = ({
             type="date"
             style={inputStyle}
             min={getMinStartDate()}
+            max={getMaxStartDate()}
             value={filters.startDate || ""}
             onChange={(e) => handleStartDateChange(e.target.value)}
           />

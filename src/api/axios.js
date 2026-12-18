@@ -648,6 +648,9 @@ export const TMS_API = {
   createTrainingPlanSequence: (data) =>
     api.post("/tms/tplan-sequence/create/", data),
 
+  // Sequential Training Plan Eligibility Check
+  seqPlanCheck: (params) => api.get("/tms/seq-plan-check/", { params }),
+
   // ------------------------------------
   // User Management
   // ------------------------------------

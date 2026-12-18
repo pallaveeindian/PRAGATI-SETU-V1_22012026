@@ -1,6 +1,7 @@
 // src\pages\TMS\BatchCreator\TraineesDisplayTable.jsx
 import React, { useMemo, useState, useEffect, useCallback } from "react";
 import ParticipantTableFilters from "./ParticipantsTableFilter"; // Restored original import name
+import SeqPlanCheck, { checkParticipantSeqEligibility } from "./SeqPlanCheck";
 import { TMS_API } from "../../../api/axios";
 import LokOSFetcher from "../LokOSFetcher";
 
@@ -20,6 +21,7 @@ const ParticipantTable = ({
   const [selectedRow, setSelectedRow] = useState([]);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [seqCheckMap, setSeqCheckMap] = useState({});
 
   // API Call Engine: ट्रिगर होने पर ही कॉल होगा
   const fetchTraineesFromAPI = useCallback(async () => {
@@ -212,12 +214,13 @@ const ParticipantTable = ({
     }
   }, [selectedRows, traineesData, onSelectionChange]);
 
-  // Reset Table Selection on Layout Changes (do not wipe pre-selected rows when resuming a batch)
+  // Reset Table Selection & Seq Check Badges on Layout / Plan Changes
   useEffect(() => {
+    setSeqCheckMap({});
     if (!batchId) {
       setSelectedRows([]);
     }
-  }, [filters.participantType, filters.block, batchId]);
+  }, [filters.participantType, filters.block, filters.trainingPlan, batchId]);
 
   const visibleTrainees = useMemo(() => {
     const isTrainer = filters.participantType?.toUpperCase() === "TRAINER";
@@ -240,18 +243,76 @@ const ParticipantTable = ({
     });
   }, [traineesData, filters.participantType]);
 
-  const handleSelectAll = (e) => {
-    if (e.target.checked) {
-      setSelectedRows(visibleTrainees.map((row) => row.id));
+  const runSeqCheckForRow = useCallback(
+    async (row) => {
+      if (!row?.id) return { status: "error" };
+
+      setSeqCheckMap((prev) => ({
+        ...prev,
+        [row.id]: { status: "loading" },
+      }));
+
+      const result = await checkParticipantSeqEligibility({
+        row,
+        participantType: filters.participantType,
+        trainingPlanId: filters.trainingPlan,
+      });
+
+      setSeqCheckMap((prev) => ({
+        ...prev,
+        [row.id]: result,
+      }));
+
+      return result;
+    },
+    [filters.participantType, filters.trainingPlan],
+  );
+
+  const handleSelectRow = async (row) => {
+    const id = row.id;
+
+    // Unchecking is immediate
+    if (selectedRows.includes(id)) {
+      setSelectedRows((prev) => prev.filter((rowId) => rowId !== id));
+      return;
+    }
+
+    // Prevent duplicate concurrent requests for the same row
+    if (seqCheckMap[id]?.status === "loading") return;
+
+    const result = await runSeqCheckForRow(row);
+    if (result.status === "eligible") {
+      setSelectedRows((prev) => (prev.includes(id) ? prev : [...prev, id]));
     } else {
-      setSelectedRows([]);
+      setSelectedRows((prev) => prev.filter((rowId) => rowId !== id));
     }
   };
 
-  const handleSelectRow = (id) => {
-    setSelectedRows((prev) =>
-      prev.includes(id) ? prev.filter((rowId) => rowId !== id) : [...prev, id],
-    );
+  const handleSelectAll = async (e) => {
+    if (!e.target.checked) {
+      setSelectedRows([]);
+      return;
+    }
+
+    const eligibleIds = [];
+    const chunkSize = 5;
+
+    for (let i = 0; i < visibleTrainees.length; i += chunkSize) {
+      const chunk = visibleTrainees.slice(i, i + chunkSize);
+      const chunkResults = await Promise.all(
+        chunk.map(async (row) => {
+          const existing = seqCheckMap[row.id];
+          if (existing?.status === "eligible") return row.id;
+          if (existing?.status === "ineligible") return null;
+
+          const res = await runSeqCheckForRow(row);
+          return res.status === "eligible" ? row.id : null;
+        }),
+      );
+      eligibleIds.push(...chunkResults.filter(Boolean));
+    }
+
+    setSelectedRows((prev) => [...new Set([...prev, ...eligibleIds])]);
   };
 
   useEffect(() => {
@@ -385,24 +446,29 @@ const ParticipantTable = ({
                 visibleTrainees.map((row, index) => {
                   const engagementData = getEngagementData(row);
                   const isEngaged = !!engagementData;
+                  const seqState = seqCheckMap[row.id];
+                  const isSeqIneligible = seqState?.status === "ineligible";
+                  const isSeqLoading = seqState?.status === "loading";
 
                   return (
                     <tr
                       key={row.id || index}
                       style={{
-                        // SURGICAL FIX: Highlight engaged rows in red
-                        background: isEngaged
-                          ? "#fef2f2"
-                          : selectedRows.includes(row.id)
-                            ? "#f8fafc"
-                            : "transparent",
+                        // Highlight engaged or sequentially ineligible rows in red
+                        background:
+                          isEngaged || isSeqIneligible
+                            ? "#fef2f2"
+                            : selectedRows.includes(row.id)
+                              ? "#f8fafc"
+                              : "transparent",
                       }}
                     >
                       <td style={{ ...tdStyle, textAlign: "center" }}>
                         <input
                           type="checkbox"
                           checked={selectedRows.includes(row.id)}
-                          onChange={() => handleSelectRow(row.id)}
+                          disabled={isSeqLoading}
+                          onChange={() => handleSelectRow(row)}
                         />
                       </td>
 
@@ -411,6 +477,12 @@ const ParticipantTable = ({
                       {filters.participantType?.toUpperCase() === "TRAINER" ? (
                         <>
                           <td style={tdStyle}>
+                            {/* Sequential Plan Eligibility Badge */}
+                            <SeqPlanCheck
+                              checkState={seqState}
+                              participantName={row.full_name || "-"}
+                              onRecheck={() => handleSelectRow(row)}
+                            />
                             {/* SURGICAL ADDITION: Render Badge */}
                             {isEngaged && engagementData.batch_code && (
                               <div style={{ marginBottom: "6px" }}>
@@ -437,6 +509,17 @@ const ParticipantTable = ({
                       ) : (
                         <>
                           <td style={tdStyle}>
+                            {/* Sequential Plan Eligibility Badge */}
+                            <SeqPlanCheck
+                              checkState={seqState}
+                              participantName={
+                                row.member_name ||
+                                row.name ||
+                                row.participant_name ||
+                                "-"
+                              }
+                              onRecheck={() => handleSelectRow(row)}
+                            />
                             {/* SURGICAL ADDITION: Render Badge */}
                             {isEngaged && engagementData.batch_code && (
                               <div style={{ marginBottom: "6px" }}>
