@@ -590,6 +590,9 @@ export default function MTFormModal({
                           <option value="BMMU">BMMU</option>
                           <option value="DMMU">DMMU</option>
                           <option value="SMMU">SMMU</option>
+                          <option value="Trainer-Livestock">
+                            Trainer-Livestock
+                          </option>
                         </>
                       )}
                     </select>

@@ -306,6 +306,7 @@ export default function MTFilterPanel({
             <option value="DRP">DRP</option>
             <option value="SRP">SRP</option>
             <option value="TSA">TSA</option>
+            <option value="Trainer-Livestock">Trainer-Livestock</option>
           </select>
         </div>
 

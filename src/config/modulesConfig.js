@@ -15,7 +15,7 @@ import mouBG from "../assets/LoginBG/mou_space.png";
 import canteenBG from "../assets/LoginBG/canteen_space.png";
 
 export const MODULES_CONFIG = [
-  // "2026-12-21T16:00:00"
+  // "2026-12-24T13:00:00"
   {
     id: "tms",
     logo: tmsLogo,
@@ -26,7 +26,7 @@ export const MODULES_CONFIG = [
     bg: tmsBG,
     path: "/module-login?module=tms",
     level: "All",
-    maintenanceUntil: "2026-12-21T16:00:00",
+    maintenanceUntil: "null",
   },
   {
     id: "crp",
@@ -38,7 +38,7 @@ export const MODULES_CONFIG = [
     bg: mapBG,
     path: "/module-login?module=crp",
     level: "District",
-    maintenanceUntil: "2026-12-21T16:00:00",
+    maintenanceUntil: "null",
   },
   {
     id: "ldms",
@@ -50,7 +50,7 @@ export const MODULES_CONFIG = [
     bg: ldmsBG,
     path: "/module-login?module=ldms",
     level: "All",
-    maintenanceUntil: null,
+    maintenanceUntil: "null",
   },
   {
     id: "mou",
@@ -64,7 +64,7 @@ export const MODULES_CONFIG = [
     level: "Block",
     // Example of a module under maintenance. Change this date to test the countdown!
     // Format: "YYYY-MM-DDTHH:mm:ss"
-    maintenanceUntil: null,
+    maintenanceUntil: "null",
   },
   {
     id: "epsms",
@@ -76,7 +76,7 @@ export const MODULES_CONFIG = [
     bg: epsmsBG,
     path: "/module-login?module=epsms",
     level: "Block",
-    maintenanceUntil: "2026-12-21T16:00:00",
+    maintenanceUntil: "null",
   },
   {
     id: "prerna",
@@ -88,7 +88,7 @@ export const MODULES_CONFIG = [
     color: "#ea3333",
     path: "/module-login?module=prerna",
     level: "Block",
-    maintenanceUntil: null, // "permanent" means ALWAYS INACTIVE
+    maintenanceUntil: "null", // "null" means ALWAYS INACTIVE
   },
   {
     id: "pmuadmin",
@@ -100,7 +100,7 @@ export const MODULES_CONFIG = [
     bg: pmuBG,
     path: "/module-login?module=pmuadmin",
     level: "Block",
-    maintenanceUntil: "2026-12-21T16:00:00",
+    maintenanceUntil: "null",
     isHidden: true,
   },
   {
@@ -113,6 +113,6 @@ export const MODULES_CONFIG = [
     bg: mdBG,
     path: "/module-login?module=admin",
     level: "Block",
-    maintenanceUntil: "2026-12-21T16:00:00",
+    maintenanceUntil: "null",
   },
 ];
