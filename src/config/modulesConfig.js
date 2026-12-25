@@ -26,7 +26,7 @@ export const MODULES_CONFIG = [
     bg: tmsBG,
     path: "/module-login?module=tms",
     level: "All",
-    maintenanceUntil: "null",
+    maintenanceUntil: null,
   },
   {
     id: "crp",
@@ -38,7 +38,7 @@ export const MODULES_CONFIG = [
     bg: mapBG,
     path: "/module-login?module=crp",
     level: "District",
-    maintenanceUntil: "null",
+    maintenanceUntil: null,
   },
   {
     id: "ldms",
@@ -50,7 +50,7 @@ export const MODULES_CONFIG = [
     bg: ldmsBG,
     path: "/module-login?module=ldms",
     level: "All",
-    maintenanceUntil: "null",
+    maintenanceUntil: null,
   },
   {
     id: "mou",
@@ -64,7 +64,7 @@ export const MODULES_CONFIG = [
     level: "Block",
     // Example of a module under maintenance. Change this date to test the countdown!
     // Format: "YYYY-MM-DDTHH:mm:ss"
-    maintenanceUntil: "null",
+    maintenanceUntil: null,
   },
   {
     id: "epsms",
@@ -76,7 +76,7 @@ export const MODULES_CONFIG = [
     bg: epsmsBG,
     path: "/module-login?module=epsms",
     level: "Block",
-    maintenanceUntil: "null",
+    maintenanceUntil: null,
   },
   {
     id: "prerna",
@@ -88,7 +88,7 @@ export const MODULES_CONFIG = [
     color: "#ea3333",
     path: "/module-login?module=prerna",
     level: "Block",
-    maintenanceUntil: "null", // "null" means ALWAYS INACTIVE
+    maintenanceUntil: null, // "permanent" means ALWAYS INACTIVE
   },
   {
     id: "pmuadmin",
@@ -100,7 +100,7 @@ export const MODULES_CONFIG = [
     bg: pmuBG,
     path: "/module-login?module=pmuadmin",
     level: "Block",
-    maintenanceUntil: "null",
+    maintenanceUntil: null,
     isHidden: true,
   },
   {
@@ -113,6 +113,6 @@ export const MODULES_CONFIG = [
     bg: mdBG,
     path: "/module-login?module=admin",
     level: "Block",
-    maintenanceUntil: "null",
+    maintenanceUntil: null,
   },
 ];

@@ -604,11 +604,45 @@ export default function StaffBatchCreatorDashboard() {
     }
   });
 
+  // Count resumed batch participants by target group so they can be subtracted from achievement
+  const resumedByTarget = {};
+
+  if (isResumeMode) {
+    const resumeTrKeyMap = Object.fromEntries(
+      (resumeTrList || []).map((tr) => [
+        String(tr.id),
+        `${tr.financial_year}:${tr.training_plan}:${tr.partner}:${tr.district}`,
+      ]),
+    );
+
+    const resumedList = resumeParticipantsRef.current || [];
+
+    if (resumedList.length > 0) {
+      resumedList.forEach((p) => {
+        const trIdStr = String(p.source_tr_id || baseTrId || "");
+        const key =
+          trDetails[trIdStr]?.key ?? resumeTrKeyMap[trIdStr] ?? trIdStr;
+
+        resumedByTarget[key] = (resumedByTarget[key] || 0) + 1;
+      });
+    } else if (
+      (resumeParticipantIdsRef.current || []).length > 0 &&
+      baseTrDetails
+    ) {
+      const baseKey = `${baseTrDetails.financial_year}:${baseTrDetails.training_plan}:${baseTrDetails.partner}:${baseTrDetails.district}`;
+      resumedByTarget[baseKey] = resumeParticipantIdsRef.current.length;
+    }
+  }
+
   // One district card per unique target group
   const trTargets = Object.values(
     selectedTrIds.reduce((groups, trId) => {
       const details = trDetails[String(trId)] || {};
       const key = details.key || String(trId);
+      const rawAchievement = details.achievement ?? 0;
+      const effectiveAchievement = isResumeMode
+        ? Math.max(0, Number(rawAchievement) - (resumedByTarget[key] || 0))
+        : rawAchievement;
 
       if (
         !groups[key] ||
@@ -618,7 +652,7 @@ export default function StaffBatchCreatorDashboard() {
           trId,
           districtName: details.districtName || "Loading...",
           target: details.target ?? null,
-          achievement: details.achievement ?? 0,
+          achievement: effectiveAchievement,
           selected: selectedByTarget[key] || 0,
         };
       }

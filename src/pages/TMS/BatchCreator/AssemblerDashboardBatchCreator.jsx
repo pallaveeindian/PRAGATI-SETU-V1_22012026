@@ -461,9 +461,17 @@ const AssemblerDashboardBatchCreator = () => {
   );
 
   // SURGICAL ADDITION: Target & Strict Form Validation logic checks
+  const effectiveAchievement = isResumeMode
+    ? Math.max(
+        0,
+        (achievementData.achievement || 0) -
+          (Array.isArray(resumeBeneficiary) ? resumeBeneficiary.length : 0),
+      )
+    : achievementData.achievement || 0;
+
   const isTargetMet =
     achievementData.target > 0 &&
-    achievementData.achievement >= achievementData.target;
+    effectiveAchievement >= achievementData.target;
 
   // Track which blocks have at least 1 selected participant
   const selectedParticipantBlockIds = React.useMemo(
@@ -486,8 +494,7 @@ const AssemblerDashboardBatchCreator = () => {
       (blkId) => !selectedParticipantBlockIds.has(String(blkId)),
     );
 
-  const selectionAvailable =
-    achievementData.target - achievementData.achievement;
+  const selectionAvailable = achievementData.target - effectiveAchievement;
 
   const isBtnDisabled =
     isTargetMet ||
@@ -624,7 +631,7 @@ const AssemblerDashboardBatchCreator = () => {
               }}
             >
               <AcheivenmentVsTarget
-                achievement={achievementData.achievement}
+                achievement={effectiveAchievement}
                 target={achievementData.target}
               />
             </div>
