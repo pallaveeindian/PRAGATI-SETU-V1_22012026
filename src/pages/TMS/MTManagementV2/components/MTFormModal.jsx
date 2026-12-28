@@ -501,13 +501,16 @@ export default function MTFormModal({
                     />
                   </div>
                   <div className="nic-form-group">
-                    <label className="nic-label">Date of Birth</label>
+                    <label className="nic-label">
+                      Date of Birth <span className="nic-required">*</span>
+                    </label>
                     <input
                       type="date"
                       name="date_of_birth"
                       className="nic-input"
                       value={formData.date_of_birth}
                       onChange={handleChange}
+                      required
                     />
                   </div>
                   <div className="nic-form-group">

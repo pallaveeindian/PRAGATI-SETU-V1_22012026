@@ -15,7 +15,7 @@ import mouBG from "../assets/LoginBG/mou_space.png";
 import canteenBG from "../assets/LoginBG/canteen_space.png";
 
 export const MODULES_CONFIG = [
-  // "2026-12-24T13:00:00"
+  // "2026-12-28T12:40:00"
   {
     id: "tms",
     logo: tmsLogo,
