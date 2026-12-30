@@ -899,6 +899,31 @@ export const TMS_API = {
     verifyProfile: (data) =>
       api.patch("/tms/master-trainer-status/verify/", data),
   },
+
+  // ------------------------------------
+  // Trained / Dropout / Enrolled Participants Report + Async Excel Export
+  // ------------------------------------
+  trainedParticipantsReport: {
+    // Paginated JSON list (supports page, page_size, batch_status, dropout, enrolled, etc.)
+    list: (params) => api.get("/tms/tms-reports/trained-participants/", { params }),
+
+    // Start background Excel export job (returns { job_id, status_url, stream_url, download_url })
+    exportStart: (params) =>
+      api.get("/tms/tms-reports/trained-participants/export/start/", { params }),
+
+    // Poll live export progress (0% -> 100%)
+    exportStatus: (jobId) =>
+      api.get(
+        `/tms/tms-reports/trained-participants/export/status/${encodeURIComponent(jobId)}/`,
+      ),
+
+    // Download finished .xlsx file as Blob
+    exportDownload: (jobId) =>
+      api.get(
+        `/tms/tms-reports/trained-participants/export/download/${encodeURIComponent(jobId)}/`,
+        { responseType: "blob" },
+      ),
+  },
 };
 
 // ------------------------

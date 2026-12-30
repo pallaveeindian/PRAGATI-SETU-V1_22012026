@@ -38,11 +38,6 @@ const MENU = {
   bmmu: [
     { label: "Dashboard", to: "/tms/bmmu/dashboard", icon: FaTachometerAlt },
     {
-      label: "TMS portal Summary",
-      to: "/tms/bmmu/tms-portal-summary",
-      icon: FaClipboardCheck,
-    },
-    {
       label: "Master Trainer DB",
       icon: FaBuilding,
       children: [
@@ -101,6 +96,22 @@ const MENU = {
       ],
     },
     {
+      label: "Reporting Section",
+      icon: FaDatabase,
+      children: [
+        {
+          label: "TMS Portal Summary",
+          to: "/tms/bmmu/tms-portal-summary",
+          icon: FaClipboardCheck,
+        },
+        {
+          label: "TMS Trained/Dropouts",
+          to: "/tms/reports/trained-parts",
+          icon: FaAddressBook,
+        },
+      ],
+    },
+    {
       label: "Grievances",
       to: "/admin/grievances",
       icon: FaHandsHelping,
@@ -108,11 +119,6 @@ const MENU = {
   ],
   dmmu: [
     { label: "Dashboard", to: "/tms/dmmu/dashboard", icon: FaTachometerAlt },
-    {
-      label: "TMS portal Summary",
-      to: "/tms/dmmu/tms-portal-summary",
-      icon: FaClipboardCheck,
-    },
     {
       label: "Master Trainer DB",
       icon: FaBuilding,
@@ -176,6 +182,22 @@ const MENU = {
       label: "User Management",
       to: "/tms/dmmu/bmmu-users",
       icon: FaUsers,
+    },
+    {
+      label: "Reporting Section",
+      icon: FaDatabase,
+      children: [
+        {
+          label: "TMS portal Summary",
+          to: "/tms/dmmu/tms-portal-summary",
+          icon: FaClipboardCheck,
+        },
+        {
+          label: "TMS Trained/Dropouts",
+          to: "/tms/reports/trained-parts",
+          icon: FaAddressBook,
+        },
+      ],
     },
     {
       label: "Grievances",
@@ -287,14 +309,25 @@ const MENU = {
     },
     // { label: "Reports", to: "/tms/training-report", icon: FaClipboardCheck },
     {
-      label: "TMS portal Summary",
-      to: "/tms/smmu/tms-portal-summary",
-      icon: FaClipboardCheck,
-    },
-    {
       label: "User Management",
       to: "/tms/smmu/dmmu-users",
       icon: FaUsers,
+    },
+    {
+      label: "Reporting Section",
+      icon: FaDatabase,
+      children: [
+        {
+          label: "TMS portal Summary",
+          to: "/tms/smmu/tms-portal-summary",
+          icon: FaClipboardCheck,
+        },
+        {
+          label: "TMS Trained/Dropouts",
+          to: "/tms/reports/trained-parts",
+          icon: FaAddressBook,
+        },
+      ],
     },
     {
       label: "Grievances",
@@ -345,11 +378,6 @@ const MENU = {
       ],
     },
     {
-      label: "TMS Portal Summary",
-      to: "/tms/tp/tms-portal-summary",
-      icon: FaChartBar,
-    },
-    {
       label: "TC Management",
       icon: FaUsers,
       children: [
@@ -374,6 +402,22 @@ const MENU = {
       label: "Account Manager",
       to: "/tms/tp/users",
       icon: FaUsers,
+    },
+    {
+      label: "Reporting Section",
+      icon: FaDatabase,
+      children: [
+        {
+          label: "TMS Portal Summary",
+          to: "/tms/tp/tms-portal-summary",
+          icon: FaChartBar,
+        },
+        {
+          label: "TMS Trained/Dropouts",
+          to: "/tms/reports/trained-parts",
+          icon: FaAddressBook,
+        },
+      ],
     },
     {
       label: "Grievances",
@@ -462,6 +506,17 @@ const MENU = {
           label: "Assign Centre to TC-ID",
           to: "/tms/tp/cp/assign",
           icon: FaUserCheck,
+        },
+      ],
+    },
+    {
+      label: "Reporting Section",
+      icon: FaDatabase,
+      children: [
+        {
+          label: "TMS Trained/Dropouts",
+          to: "/tms/reports/trained-parts",
+          icon: FaAddressBook,
         },
       ],
     },

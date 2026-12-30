@@ -80,6 +80,9 @@ import TrainerCheck from "../pages/TMS/EligibilityCheck/TrainerCheck";
 // TPCP Media Editor
 import CpBatchMedia from "../pages/TMS/TP_CP/cp_batch_media";
 
+// Report Section
+import TrainedPartsList from "../pages/TMS/Reports/TrainedParts/TrainedPartsList";
+
 export default function TmsRoutes() {
   return (
     <Routes>
@@ -317,6 +320,27 @@ export default function TmsRoutes() {
       >
         <Route path="learning-materials/list" element={<LMList />} />
         <Route path="learning-materials/add" element={<AddLM />} />
+      </Route>
+      {/* Reports Module */}
+      <Route
+        element={
+          <ProtectedRoute
+            allowedRoles={[
+              "smmu",
+              "dmmu",
+              "bmmu",
+              "training_partner",
+              "dtp",
+              "state_admin",
+              "pmu_admin",
+            ]}
+          />
+        }
+      >
+        <Route
+          path="reports/trained-parts"
+          element={<TrainedPartsList />}
+        />
       </Route>
     </Routes>
   );
